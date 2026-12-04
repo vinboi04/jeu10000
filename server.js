@@ -69,11 +69,19 @@ async function initDb() {
       data JSONB
     );
   `);
+  // Sons personnalisés (chargés depuis l'appli, protégés par le code admin)
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS custom_sounds (
+      key TEXT PRIMARY KEY,
+      data TEXT NOT NULL,
+      updated_at TIMESTAMPTZ DEFAULT NOW()
+    );
+  `);
   console.log('DB ready');
 }
 initDb().catch(err => console.error('DB init error:', err));
 
-app.use(express.json());
+app.use(express.json({ limit: '2mb' }));
 app.use(express.static(path.join(__dirname, '.')));
 
 // GET all stats
@@ -432,6 +440,50 @@ app.post('/api/games', async (req, res) => {
 app.delete('/api/games/:id', async (req, res) => {
   try {
     await pool.query('DELETE FROM game_history WHERE game_id = $1', [req.params.id]);
+    res.json({ ok: true });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Erreur serveur' });
+  }
+});
+
+// ── Sons personnalisés ──
+const SOUND_ADMIN_CODE = process.env.SOUND_ADMIN_CODE || '310750!';
+const soundOk = (req, res) => {
+  if (req.get('x-admin-code') !== SOUND_ADMIN_CODE) { res.status(403).json({ error: 'Code incorrect' }); return false; }
+  return true;
+};
+app.get('/api/sounds', async (req, res) => {
+  try {
+    const r = await pool.query('SELECT key, data FROM custom_sounds');
+    const out = {};
+    r.rows.forEach(row => { out[row.key] = row.data; });
+    res.json(out);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Erreur serveur' });
+  }
+});
+app.put('/api/sounds/:key', async (req, res) => {
+  if (!soundOk(req, res)) return;
+  try {
+    const key = req.params.key, data = (req.body || {}).data;
+    if (!/^[a-z0-9-]{1,40}$/.test(key)) return res.status(400).json({ error: 'Nom de son invalide' });
+    if (typeof data !== 'string' || !data.startsWith('data:audio/mpeg;base64,')) return res.status(400).json({ error: 'mp3 requis' });
+    if (data.length > 900000) return res.status(413).json({ error: 'Son trop lourd' });
+    await pool.query(
+      `INSERT INTO custom_sounds (key, data) VALUES ($1, $2)
+       ON CONFLICT (key) DO UPDATE SET data = $2, updated_at = NOW()`, [key, data]);
+    res.json({ ok: true });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Erreur serveur' });
+  }
+});
+app.delete('/api/sounds/:key', async (req, res) => {
+  if (!soundOk(req, res)) return;
+  try {
+    await pool.query('DELETE FROM custom_sounds WHERE key = $1', [req.params.key]);
     res.json({ ok: true });
   } catch (err) {
     console.error(err);
