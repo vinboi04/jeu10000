@@ -717,7 +717,7 @@ body:has(#winner-overlay[style*="flex"]) #history-btn-spectator { display: none 
       <button onclick="openSoundSettings()" style="background:#1a0a2e;color:#c060ff;border:1px solid #c060ff;border-radius:8px;padding:8px 6px;font-size:11px;cursor:pointer">🔊 Réglage des sons</button>
     </div>
     <span style="font-size:10px;color:#444">Stats partagées entre tous les appareils</span><br>
-    <span style="font-size:9px;color:#333">Build v2026-12-04-64 (liseré malus, clavier, éditeur)</span>
+    <span style="font-size:9px;color:#333">Build v2026-12-04-65 (éditeur : zoom et bouton Éditer)</span>
   </div>
 </div>
 
@@ -754,6 +754,8 @@ body:has(#winner-overlay[style*="flex"]) #history-btn-spectator { display: none 
   <div style="flex:1;overflow-y:auto;padding:10px 12px;color:#ddd;font-size:13px">
     <canvas id="ed-canvas" width="340" height="90" style="width:100%;border-radius:8px"></canvas>
     <div style="font-size:10px;color:#667;margin-top:3px">Fais glisser le cadre jaune le long du son pour choisir le passage (15 s maximum).</div>
+    <div style="color:#ffd700;font-size:12px;font-weight:bold;margin:10px 0 3px">🔍 Passage choisi — déplace les deux barres au doigt pour affiner</div>
+    <canvas id="ed-zoom" width="680" height="240" style="width:100%;border-radius:8px"></canvas>
     <div id="ed-info" style="font-size:11px;color:#8aafd4;margin:6px 0 10px"></div>
     <div style="display:grid;grid-template-columns:auto 1fr;gap:8px 8px;align-items:center">
       <span>Début (s)</span><span style="display:flex;gap:4px"><button class="btn-undo" onclick="edNudge('ed-start',-0.1)">−0,1</button><input id="ed-start" type="text" inputmode="decimal" onfocus="edSel(this)" onclick="edSel(this)" oninput="edSync()" style="width:80px;background:#0f3460;color:#fff;border:1px solid #5aa8ff;border-radius:6px;padding:4px"><button class="btn-undo" onclick="edNudge('ed-start',0.1)">+0,1</button></span>
@@ -2089,7 +2091,8 @@ function sndRow(label, name) {
     <span style="flex:1 1 120px;min-width:0">${label}${custom ? ' <span style="color:#ffd700">✨ perso</span>' : ''}</span>
     <span style="flex:0 0 70px;color:#8aafd4;font-size:11px;overflow:hidden;text-overflow:ellipsis">${has ? name : '— aucun —'}</span>
     <button ${has ? '' : 'disabled'} onclick="sndPlay('${name}')" style="background:#0f3460;border:1px solid #5aa8ff;color:#fff;border-radius:6px;padding:3px 8px;font-size:12px;${has ? '' : 'opacity:.35'}">▶</button>
-    <button onclick="openSoundEditor('${name}')" style="background:#2a1f00;border:1px solid #ffd700;color:#ffd700;border-radius:6px;padding:3px 7px;font-size:11px">✂️ Remplacer</button>
+    <button onclick="openSoundEditor('${name}')" style="background:#2a1f00;border:1px solid #ffd700;color:#ffd700;border-radius:6px;padding:3px 7px;font-size:11px">📂 Remplacer</button>
+    ${has ? `<button onclick="editSound('${name}')" style="background:#0a2a1a;border:1px solid #4dff91;color:#4dff91;border-radius:6px;padding:3px 7px;font-size:11px">✏️ Éditer</button>` : ''}
     ${custom ? `<button onclick="resetCustomSound('${name}')" style="background:#2a0d12;border:1px solid #e94560;color:#e94560;border-radius:6px;padding:3px 7px;font-size:11px">↺ Original</button>` : ''}
     <input type="range" min="0" max="100" step="10" value="${pct}" data-volin="${name}" oninput="sndSetVol('${name}', +this.value)" style="width:70px">
     <span data-vol="${name}" style="width:40px;text-align:right;font-size:11px;color:#aaa">${pct} %</span></div>`;
@@ -2247,19 +2250,28 @@ function openSoundEditor(key) {
   inp.onchange = async () => {
     const f = inp.files && inp.files[0];
     if (!f) return;
-    try {
-      ed = { key, ctx: null, src: null };
-      const buf = await edCtx().decodeAudioData(await f.arrayBuffer());
-      const n = buf.length, mono = new Float32Array(n), ch = buf.numberOfChannels;
-      for (let c = 0; c < ch; c++) { const d = buf.getChannelData(c); for (let i = 0; i < n; i++) mono[i] += d[i] / ch; }
-      Object.assign(ed, { mono, sr: buf.sampleRate, dur: buf.duration, start: 0, end: Math.min(buf.duration, 15), gainDb: 0, fin: 0, fout: 0 });
-      edBindDrag();
-      document.getElementById('ed-title').textContent = 'Son : ' + key + ' — ' + f.name;
-      document.getElementById('sound-editor').style.display = 'flex';
-      edSync(true);
-    } catch(e) { showToast('Fichier audio illisible ❌'); ed = null; }
+    try { await edLoad(key, await f.arrayBuffer(), 'Son : ' + key + ' — ' + f.name); }
+    catch(e) { showToast('Fichier audio illisible ❌'); ed = null; }
   };
   inp.click();
+}
+async function editSound(key) {   // rééditer le son actuel (original ou déjà remplacé)
+  try {
+    if (!SFX[key]) return;
+    const ab = await (await fetch(SFX[key])).arrayBuffer();
+    await edLoad(key, ab, 'Édition : ' + key);
+  } catch(e) { showToast('Son illisible ❌'); ed = null; }
+}
+async function edLoad(key, arrayBuffer, title) {
+  ed = { key, ctx: null, src: null };
+  const buf = await edCtx().decodeAudioData(arrayBuffer);
+  const n = buf.length, mono = new Float32Array(n), ch = buf.numberOfChannels;
+  for (let c = 0; c < ch; c++) { const d = buf.getChannelData(c); for (let i = 0; i < n; i++) mono[i] += d[i] / ch; }
+  Object.assign(ed, { mono, sr: buf.sampleRate, dur: buf.duration, start: 0, end: Math.min(buf.duration, 15), gainDb: 0, fin: 0, fout: 0, zs: 0, ze: 1 });
+  edBindDrag(); edBindZoom();
+  document.getElementById('ed-title').textContent = title;
+  document.getElementById('sound-editor').style.display = 'flex';
+  edSync(true);
 }
 function edClose() { edStop(); document.getElementById('sound-editor').style.display = 'none'; if (ed && ed.ctx) { try { ed.ctx.close(); } catch(e) {} } ed = null; }
 function edStop() { try { if (ed && ed.src) { ed.src.stop(); ed.src = null; } } catch(e) {} }
@@ -2277,12 +2289,79 @@ function edSync(init) {
   }
   let st = Math.max(0, Math.min(ed.dur, edVal('ed-start'))), en = Math.max(0, Math.min(ed.dur, edVal('ed-end')));
   if (en - st < 0.05) en = Math.min(ed.dur, st + 0.05);
-  ed.start = st; ed.end = en; ed.gainDb = edVal('ed-gain'); ed.fin = edVal('ed-fin'); ed.fout = edVal('ed-fout');
+  ed.start = st; ed.end = en; if (!edHandle) edRezoom(); ed.gainDb = edVal('ed-gain'); ed.fin = edVal('ed-fin'); ed.fout = edVal('ed-fout');
   const len = en - st;
   document.getElementById('ed-info').textContent =
     `Durée : ${len.toFixed(2)} s · niveau ${ed.gainDb > 0 ? '+' : ''}${ed.gainDb} dB · fondu entrée ${ed.fin} s · sortie ${ed.fout} s` +
     (len > 15 ? ' — ⚠ 15 s maximum' : '') + ` · ~${Math.round(len * 8)} Ko`;
   edDraw();
+}
+
+// ── Zoom sur le passage choisi : on déplace les deux barres au doigt pour affiner ──
+let edHandle = false, edZoomBound = false, edHandleWhich = null;
+const ZPAD = 22;
+function edRezoom() {
+  const len = ed.end - ed.start, m = Math.max(0.3, len * 0.1);
+  ed.zs = Math.max(0, ed.start - m); ed.ze = Math.min(ed.dur, ed.end + m);
+  if (ed.ze - ed.zs < 0.1) ed.ze = Math.min(ed.dur, ed.zs + 0.1);
+}
+function edBindZoom() {
+  if (edZoomBound) return; edZoomBound = true;
+  const cv = document.getElementById('ed-zoom');
+  cv.style.touchAction = 'none';
+  const xi = ev => { const r = cv.getBoundingClientRect(); return (ev.clientX - r.left) / r.width * cv.width; };
+  const tOf = x => ed.zs + Math.max(0, Math.min(1, (x - ZPAD) / (cv.width - 2 * ZPAD))) * (ed.ze - ed.zs);
+  const xOf = t => ZPAD + (t - ed.zs) / (ed.ze - ed.zs) * (cv.width - 2 * ZPAD);
+  const apply = ev => {
+    if (!ed || !edHandleWhich) return;
+    let t = tOf(xi(ev));
+    if (edHandleWhich === 's') { t = Math.min(t, ed.end - 0.05); t = Math.max(t, ed.end - 15); document.getElementById('ed-start').value = Math.max(0, t).toFixed(2); }
+    else { t = Math.max(t, ed.start + 0.05); t = Math.min(t, ed.start + 15); document.getElementById('ed-end').value = Math.min(ed.dur, t).toFixed(2); }
+    edSync();
+  };
+  cv.addEventListener('pointerdown', ev => {
+    if (!ed) return;
+    const x = xi(ev);
+    edHandleWhich = Math.abs(x - xOf(ed.start)) <= Math.abs(x - xOf(ed.end)) ? 's' : 'e';   // la barre la plus proche du doigt
+    edHandle = true;
+    try { cv.setPointerCapture(ev.pointerId); } catch(e) {}
+    apply(ev);
+  });
+  cv.addEventListener('pointermove', ev => { if (edHandle) apply(ev); });
+  const up = () => { if (!edHandle) return; edHandle = false; edHandleWhich = null; if (ed) edSync(); };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+}
+function edDrawZoom() {
+  const cv = document.getElementById('ed-zoom'), g = cv.getContext('2d'), W = cv.width, H = cv.height;
+  g.clearRect(0, 0, W, H); g.fillStyle = '#0f1a30'; g.fillRect(0, 0, W, H);
+  const sr = ed.sr, a0 = Math.floor(ed.zs * sr), a1 = Math.min(ed.mono.length, Math.floor(ed.ze * sr));
+  const span = Math.max(1, a1 - a0), pw = W - 2 * ZPAD, per = Math.max(1, Math.floor(span / pw));
+  const xOf = t => ZPAD + (t - ed.zs) / (ed.ze - ed.zs) * pw;
+  // repères de temps
+  const range = ed.ze - ed.zs, tick = range > 8 ? 1 : range > 3 ? 0.5 : range > 1.2 ? 0.2 : 0.1;
+  g.font = '18px sans-serif'; g.textAlign = 'center'; g.lineWidth = 1;
+  for (let t = Math.ceil(ed.zs / tick) * tick; t <= ed.ze; t += tick) {
+    const x = xOf(t); g.strokeStyle = '#223250'; g.beginPath(); g.moveTo(x, 18); g.lineTo(x, H - 4); g.stroke();
+    g.fillStyle = '#6f82a8'; g.fillText(t.toFixed(tick < 1 ? 1 : 0), x, 14);
+  }
+  g.strokeStyle = '#5aa8ff'; g.beginPath();
+  for (let x = 0; x < pw; x++) {
+    let mx = 0; const i0 = a0 + Math.floor(x * span / pw);
+    for (let i = i0; i < Math.min(a1, i0 + per); i += Math.max(1, Math.floor(per / 30))) mx = Math.max(mx, Math.abs(ed.mono[i]));
+    const amp = Math.min(1, mx) * (H - 40) / 2;
+    g.moveTo(ZPAD + x, H / 2 + 8 - amp); g.lineTo(ZPAD + x, H / 2 + 8 + amp);
+  }
+  g.stroke();
+  const xs = xOf(ed.start), xe = xOf(ed.end);
+  g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(0, 0, Math.max(0, xs), H); g.fillRect(xe, 0, Math.max(0, W - xe), H);
+  [[xs, 'début', ed.start], [xe, 'fin', ed.end]].forEach(([x, lab, t]) => {
+    g.fillStyle = '#ffd700'; g.fillRect(x - 3, 20, 6, H - 24);
+    g.beginPath(); g.arc(x, H / 2 + 8, 15, 0, 7); g.fill();
+    g.fillStyle = '#0d1526'; g.font = 'bold 16px sans-serif'; g.fillText('↔', x, H / 2 + 14);
+  });
+  g.fillStyle = '#ffd700'; g.font = 'bold 18px sans-serif';
+  g.textAlign = 'left'; g.fillText(ed.start.toFixed(2) + ' s', Math.max(2, xs + 8), H - 8);
+  g.textAlign = 'right'; g.fillText(ed.end.toFixed(2) + ' s', Math.min(W - 2, xe - 8), H - 8);
 }
 let edDragBound = false, edDragOff = null;
 function edBindDrag() {
@@ -2322,6 +2401,7 @@ function edDraw() {
   const xs = ed.start / ed.dur * W, xe = ed.end / ed.dur * W;
   g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(0, 0, xs, H); g.fillRect(xe, 0, W - xe, H);
   g.strokeStyle = '#ffd700'; g.lineWidth = 2; g.strokeRect(xs, 1, Math.max(1, xe - xs), H - 2);
+  edDrawZoom();
 }
 function edProcess() {   // coupe + niveau + fondus -> Float32Array
   const a = Math.floor(ed.start * ed.sr), b = Math.min(ed.mono.length, Math.floor(ed.end * ed.sr)), n = b - a;
