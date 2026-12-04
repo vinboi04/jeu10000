@@ -717,7 +717,7 @@ body:has(#winner-overlay[style*="flex"]) #history-btn-spectator { display: none 
       <button onclick="openSoundSettings()" style="background:#1a0a2e;color:#c060ff;border:1px solid #c060ff;border-radius:8px;padding:8px 6px;font-size:11px;cursor:pointer">🔊 Réglage des sons</button>
     </div>
     <span style="font-size:10px;color:#444">Stats partagées entre tous les appareils</span><br>
-    <span style="font-size:9px;color:#333">Build v2026-12-04-66 (éditeur de son façon logiciel audio)</span>
+    <span style="font-size:9px;color:#333">Build v2026-12-04-67 (éditeur : base + lecture auto + zoom)</span>
   </div>
 </div>
 
@@ -752,21 +752,17 @@ body:has(#winner-overlay[style*="flex"]) #history-btn-spectator { display: none 
   <div class="stats-topbar"><h2 id="ed-title" style="font-size:13px">Son</h2>
     <button class="btn-close-stats" onclick="edClose()">✕ Annuler</button></div>
   <div style="flex:1;overflow-y:auto;padding:10px 12px;color:#ddd;font-size:13px">
-    <canvas id="ed-wave" width="680" height="300" style="width:100%;border-radius:8px;display:block"></canvas>
-    <canvas id="ed-over" width="680" height="56" style="width:100%;border-radius:6px;display:block;margin-top:6px"></canvas>
-    <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;align-items:center">
-      <button id="ed-play" onclick="edTogglePlay()" class="btn-undo" style="font-size:18px;padding:6px 14px;color:#4dff91;border-color:#4dff91">▶</button>
-      <button onclick="edStop();edDraw()" class="btn-undo" style="font-size:16px;padding:6px 12px">⏹</button>
-      <button id="ed-loop" onclick="edToggleLoop()" class="btn-undo" style="font-size:16px;padding:6px 12px;opacity:.5">🔁</button>
-      <button onclick="edUndo()" class="btn-undo" style="font-size:16px;padding:6px 12px">↶</button>
+    <canvas id="ed-canvas" width="680" height="170" style="width:100%;border-radius:8px;display:block"></canvas>
+    <div style="display:flex;gap:6px;margin-top:6px;align-items:center">
+      <button onclick="edPlay()" class="btn-undo" style="font-size:16px;padding:5px 14px;color:#4dff91;border-color:#4dff91">▶</button>
+      <button onclick="edStop()" class="btn-undo" style="font-size:16px;padding:5px 12px">⏹</button>
       <span style="flex:1"></span>
-      <button onclick="edZoomBtn(0.6)" class="btn-undo" style="font-size:16px;padding:6px 12px">−</button>
-      <button onclick="edZoomBtn(1.6)" class="btn-undo" style="font-size:16px;padding:6px 12px">+</button>
-      <button onclick="edViewAll()" class="btn-undo" style="padding:6px 8px">Tout</button>
-      <button onclick="edViewSel()" class="btn-undo" style="padding:6px 8px">Sél.</button>
+      <span style="font-size:11px;color:#8aafd4">Zoom</span>
+      <button onclick="edZoom(0.6)" class="btn-undo" style="font-size:16px;padding:5px 12px">−</button>
+      <button onclick="edZoom(1.6)" class="btn-undo" style="font-size:16px;padding:5px 12px">+</button>
+      <button onclick="edZoomAll()" class="btn-undo" style="padding:5px 8px">Tout</button>
     </div>
-    <label style="display:block;font-size:11px;color:#8aafd4;margin-top:6px"><input id="ed-snap" type="checkbox" checked onchange="ed&&(ed.snap=this.checked)"> Caler les bords sur un silence (évite les « clics »)</label>
-    <div style="font-size:10px;color:#667;margin-top:3px">Glisse sur l'onde pour choisir un passage · tire les bords jaunes · pince à deux doigts pour zoomer · touche pour placer la lecture · 15 s maximum</div>
+    <div style="font-size:10px;color:#667;margin-top:3px">Fais glisser le cadre jaune le long du son : la sélection se joue toute seule quand tu lâches (15 s maximum).</div>
     <div id="ed-info" style="font-size:11px;color:#8aafd4;margin:6px 0 10px"></div>
     <div style="display:grid;grid-template-columns:auto 1fr;gap:8px 8px;align-items:center">
       <span>Début (s)</span><span style="display:flex;gap:4px"><button class="btn-undo" onclick="edNudge('ed-start',-0.1)">−0,1</button><input id="ed-start" type="text" inputmode="decimal" onfocus="edSel(this)" onclick="edSel(this)" oninput="edSync()" style="width:80px;background:#0f3460;color:#fff;border:1px solid #5aa8ff;border-radius:6px;padding:4px"><button class="btn-undo" onclick="edNudge('ed-start',0.1)">+0,1</button></span>
@@ -2250,8 +2246,8 @@ async function resetCustomSound(name) {
   } catch(e) { showToast('Échec ❌ (serveur ?)'); }
 }
 
-// ── Éditeur de son : sélection au doigt, zoom, lecture, boucle ──
-let ed = null;   // { key, mono, sr, dur, start, end, vs, ve, gainDb, fin, fout, cursor, playing, loop, ctx, src, t0, off }
+// ── Éditeur de son : couper, niveau, fondus (+ lecture auto et zoom) ──
+let ed = null;   // { key, mono, sr, dur, start, end, vs, ve, gainDb, fin, fout, ctx, src }
 function edCtx() { return ed.ctx || (ed.ctx = new (window.AudioContext || window.webkitAudioContext)()); }
 function openSoundEditor(key) {
   const inp = document.createElement('input');
@@ -2272,31 +2268,22 @@ async function editSound(key) {   // rééditer le son actuel (original ou déj�
   } catch(e) { showToast('Son illisible ❌'); ed = null; }
 }
 async function edLoad(key, arrayBuffer, title) {
-  ed = { key, ctx: null, src: null, playing: false, loop: false, undo: [], snap: true };
+  ed = { key, ctx: null, src: null };
   const buf = await edCtx().decodeAudioData(arrayBuffer);
   const n = buf.length, mono = new Float32Array(n), ch = buf.numberOfChannels;
   for (let c = 0; c < ch; c++) { const d = buf.getChannelData(c); for (let i = 0; i < n; i++) mono[i] += d[i] / ch; }
-  Object.assign(ed, { mono, sr: buf.sampleRate, dur: buf.duration, start: 0, end: Math.min(buf.duration, 15), vs: 0, ve: buf.duration, cursor: 0, gainDb: 0, fin: 0, fout: 0 });
-  edBind();
+  Object.assign(ed, { mono, sr: buf.sampleRate, dur: buf.duration, start: 0, end: Math.min(buf.duration, 15), vs: 0, ve: buf.duration, gainDb: 0, fin: 0, fout: 0 });
+  edBindDrag();
   document.getElementById('ed-title').textContent = title;
-  document.getElementById('ed-loop').style.opacity = '.5';
-  document.getElementById('ed-snap').checked = true;
   document.getElementById('sound-editor').style.display = 'flex';
   edSync(true);
+  edPlay();
 }
 function edClose() { edStop(); document.getElementById('sound-editor').style.display = 'none'; if (ed && ed.ctx) { try { ed.ctx.close(); } catch(e) {} } ed = null; }
+function edStop() { try { if (ed && ed.src) { ed.src.stop(); ed.src = null; } } catch(e) {} }
 function edVal(id) { return parseFloat(String(document.getElementById(id).value).replace(',', '.')) || 0; }
 function edSel(el) { setTimeout(() => { try { el.setSelectionRange(0, 9999); } catch(e) { el.select(); } }, 0); }
-function edNudge(id, d) { edPush(); const e = document.getElementById(id); e.value = Math.max(0, edVal(id) + d).toFixed(2); edSync(); }
-function edPush() { if (!ed) return; const u = ed.undo, l = u[u.length - 1]; if (!l || l[0] !== ed.start || l[1] !== ed.end) { u.push([ed.start, ed.end]); if (u.length > 40) u.shift(); } }
-function edUndo() {
-  if (!ed) return;
-  while (ed.undo.length && Math.abs(ed.undo[ed.undo.length - 1][0] - ed.start) < 1e-6 && Math.abs(ed.undo[ed.undo.length - 1][1] - ed.end) < 1e-6) ed.undo.pop();
-  if (!ed.undo.length) return;
-  const [a, b] = ed.undo.pop();
-  document.getElementById('ed-start').value = a.toFixed(2); document.getElementById('ed-end').value = b.toFixed(2);
-  edSync(); edRestartIfLoop();
-}
+function edNudge(id, d) { const e = document.getElementById(id); e.value = Math.max(0, edVal(id) + d).toFixed(2); edSync(); edPlay(); }
 function edSync(init) {
   if (!ed) return;
   if (init) {
@@ -2306,195 +2293,73 @@ function edSync(init) {
   let st = Math.max(0, Math.min(ed.dur, edVal('ed-start'))), en = Math.max(0, Math.min(ed.dur, edVal('ed-end')));
   if (en - st < 0.05) en = Math.min(ed.dur, st + 0.05);
   ed.start = st; ed.end = en; ed.gainDb = edVal('ed-gain'); ed.fin = edVal('ed-fin'); ed.fout = edVal('ed-fout');
-  if (ed.cursor < st || ed.cursor > en) ed.cursor = st;
-  if (!ed.busy && (st < ed.vs || en > ed.ve)) {   // la sélection sort de la vue : on la ramène
-    const m = (en - st) * 0.1; ed.vs = Math.max(0, st - m); ed.ve = Math.min(ed.dur, en + m);
+  if (st < ed.vs || en > ed.ve) {   // la sélection sort de la vue zoomée : on la ramène
+    const sp = ed.ve - ed.vs; let vs = Math.max(0, Math.min(ed.dur - sp, st - sp * 0.1)); ed.vs = vs; ed.ve = Math.min(ed.dur, vs + sp);
   }
   const len = en - st;
   document.getElementById('ed-info').textContent =
-    `Sélection ${len.toFixed(2)} s · niveau ${ed.gainDb > 0 ? '+' : ''}${ed.gainDb} dB · fondu ${ed.fin} s / ${ed.fout} s` +
+    `Durée : ${len.toFixed(2)} s · niveau ${ed.gainDb > 0 ? '+' : ''}${ed.gainDb} dB · fondu entrée ${ed.fin} s · sortie ${ed.fout} s` +
     (len > 15 ? ' — ⚠ 15 s maximum' : '') + ` · ~${Math.round(len * 8)} Ko`;
   edDraw();
 }
-// ── dessin ──
-function edDraw() {
+// zoom sur la forme d'onde : on agrandit autour de la sélection
+function edZoom(f) {
   if (!ed) return;
-  const cv = document.getElementById('ed-wave'), g = cv.getContext('2d'), W = cv.width, H = cv.height, TOP = 26;
+  const c = (ed.start + ed.end) / 2, sp = Math.max(0.1, Math.min(ed.dur, (ed.ve - ed.vs) / f));
+  let vs = c - sp / 2, ve = vs + sp; if (vs < 0) { ve -= vs; vs = 0; } if (ve > ed.dur) { vs -= ve - ed.dur; ve = ed.dur; }
+  ed.vs = Math.max(0, vs); ed.ve = Math.min(ed.dur, ve); edDraw();
+}
+function edZoomAll() { if (ed) { ed.vs = 0; ed.ve = ed.dur; edDraw(); } }
+let edDragBound = false, edDragOff = null;
+function edBindDrag() {
+  if (edDragBound) return; edDragBound = true;
+  const cv = document.getElementById('ed-canvas');
+  cv.style.touchAction = 'none';
+  const tAt = ev => { const r = cv.getBoundingClientRect(); return ed.vs + Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width)) * (ed.ve - ed.vs); };
+  const moveTo = start => {
+    const len = ed.end - ed.start;
+    start = Math.max(0, Math.min(ed.dur - len, start));
+    document.getElementById('ed-start').value = start.toFixed(2);
+    document.getElementById('ed-end').value = (start + len).toFixed(2);
+    edSync();
+  };
+  cv.addEventListener('pointerdown', ev => {
+    if (!ed) return;
+    const t = tAt(ev);
+    edDragOff = (t >= ed.start && t <= ed.end) ? t - ed.start : (ed.end - ed.start) / 2;
+    try { cv.setPointerCapture(ev.pointerId); } catch(e) {}
+    moveTo(t - edDragOff);
+  });
+  cv.addEventListener('pointermove', ev => { if (ed && edDragOff !== null) moveTo(tAt(ev) - edDragOff); });
+  const up = () => { if (edDragOff === null) return; edDragOff = null; edPlay(); };   // on lâche : lecture automatique depuis le début de la sélection
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', () => { edDragOff = null; });
+  cv.addEventListener('wheel', ev => { if (!ed) return; ev.preventDefault(); edZoom(ev.deltaY < 0 ? 1.25 : 0.8); }, { passive: false });
+}
+function edDraw() {
+  const cv = document.getElementById('ed-canvas'), g = cv.getContext('2d'), W = cv.width, H = cv.height;
   g.clearRect(0, 0, W, H); g.fillStyle = '#0f1a30'; g.fillRect(0, 0, W, H);
-  const vs = ed.vs, ve = ed.ve, span = ve - vs, xOf = t => (t - vs) / span * W;
-  const steps = [0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 30, 60];
-  const tick = steps.find(t => span / t <= 9) || 60;
-  g.font = '18px sans-serif'; g.textAlign = 'center'; g.lineWidth = 1;
-  for (let t = Math.ceil(vs / tick) * tick; t <= ve + 1e-9; t += tick) {
-    const x = xOf(t); g.strokeStyle = '#223250'; g.beginPath(); g.moveTo(x, TOP - 6); g.lineTo(x, H); g.stroke();
-    g.fillStyle = '#6f82a8'; g.fillText(+t.toFixed(3) + (tick >= 1 ? ' s' : ''), x, 16);
-  }
-  const gain = Math.pow(10, ed.gainDb / 20), mid = TOP + (H - TOP) / 2, A = (H - TOP) / 2 - 4;
-  const a0 = Math.max(0, Math.floor(vs * ed.sr)), a1 = Math.min(ed.mono.length, Math.ceil(ve * ed.sr)), n = Math.max(1, a1 - a0);
-  const per = Math.max(1, n / W);
+  const span = ed.ve - ed.vs, a0 = Math.floor(ed.vs * ed.sr), a1 = Math.min(ed.mono.length, Math.ceil(ed.ve * ed.sr)), n = Math.max(1, a1 - a0), per = Math.max(1, n / W);
   g.strokeStyle = '#5aa8ff'; g.beginPath();
   for (let x = 0; x < W; x++) {
     const i0 = a0 + Math.floor(x * per), i1 = Math.min(a1, a0 + Math.floor((x + 1) * per) + 1), stp = Math.max(1, Math.floor((i1 - i0) / 24));
     let mx = 0; for (let i = i0; i < i1; i += stp) { const v = Math.abs(ed.mono[i]); if (v > mx) mx = v; }
-    const amp = Math.min(1, mx * gain) * A;
-    g.moveTo(x + .5, mid - amp); g.lineTo(x + .5, mid + amp);
-  }
-  g.stroke();
-  const xs = xOf(ed.start), xe = xOf(ed.end);
-  g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(0, TOP, Math.max(0, Math.min(W, xs)), H - TOP); g.fillRect(Math.max(0, xe), TOP, W - Math.max(0, xe), H - TOP);
-  g.fillStyle = 'rgba(255,215,0,.07)'; g.fillRect(xs, TOP, xe - xs, H - TOP);
-  g.fillStyle = 'rgba(233,69,96,.28)';
-  if (ed.fin > 0) { g.beginPath(); g.moveTo(xs, TOP); g.lineTo(xOf(ed.start + ed.fin), TOP); g.lineTo(xs, H); g.closePath(); g.fill(); }
-  if (ed.fout > 0) { g.beginPath(); g.moveTo(xe, TOP); g.lineTo(xOf(ed.end - ed.fout), TOP); g.lineTo(xe, H); g.closePath(); g.fill(); }
-  g.fillStyle = '#ffd700';
-  [xs, xe].forEach(x => { g.fillRect(x - 2, TOP, 4, H - TOP); g.beginPath(); g.arc(x, mid, 14, 0, 7); g.fill(); });
-  g.fillStyle = '#0d1526'; g.font = 'bold 16px sans-serif'; g.fillText('↔', xs, mid + 6); g.fillText('↔', xe, mid + 6);
-  const cx = xOf(ed.cursor);
-  if (cx >= 0 && cx <= W) { g.strokeStyle = '#ff4d4d'; g.lineWidth = 2; g.beginPath(); g.moveTo(cx, TOP - 4); g.lineTo(cx, H); g.stroke(); g.lineWidth = 1; }
-  edDrawOver();
-}
-function edDrawOver() {
-  const cv = document.getElementById('ed-over'), g = cv.getContext('2d'), W = cv.width, H = cv.height;
-  g.clearRect(0, 0, W, H); g.fillStyle = '#0a1226'; g.fillRect(0, 0, W, H);
-  const n = ed.mono.length, per = n / W; g.strokeStyle = '#3b5f94'; g.beginPath();
-  for (let x = 0; x < W; x++) {
-    const i0 = Math.floor(x * per), i1 = Math.min(n, Math.floor((x + 1) * per) + 1), stp = Math.max(1, Math.floor((i1 - i0) / 12));
-    let mx = 0; for (let i = i0; i < i1; i += stp) { const v = Math.abs(ed.mono[i]); if (v > mx) mx = v; }
     g.moveTo(x + .5, H / 2 - mx * H / 2); g.lineTo(x + .5, H / 2 + mx * H / 2);
   }
   g.stroke();
-  const f = t => t / ed.dur * W;
-  g.fillStyle = 'rgba(255,215,0,.35)'; g.fillRect(f(ed.start), 0, Math.max(2, f(ed.end) - f(ed.start)), H);
-  g.strokeStyle = '#fff'; g.lineWidth = 2; g.strokeRect(f(ed.vs) + 1, 1, Math.max(4, f(ed.ve) - f(ed.vs) - 2), H - 2); g.lineWidth = 1;
+  const xs = (ed.start - ed.vs) / span * W, xe = (ed.end - ed.vs) / span * W;
+  g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(0, 0, Math.max(0, xs), H); g.fillRect(Math.max(0, xe), 0, W - Math.max(0, xe), H);
+  g.strokeStyle = '#ffd700'; g.lineWidth = 2; g.strokeRect(xs, 1, Math.max(1, xe - xs), H - 2);
+  g.fillStyle = '#8aafd4'; g.font = '16px sans-serif'; g.textAlign = 'left'; g.fillText(ed.vs.toFixed(1) + ' s', 4, 16);
+  g.textAlign = 'right'; g.fillText(ed.ve.toFixed(1) + ' s', W - 4, 16);
 }
-// ── interactions ──
-let edBound = false, edPtrs = new Map(), edMode = null, edDragInfo = null, edPinch = null;
-function edBind() {
-  if (edBound) return; edBound = true;
-  const cv = document.getElementById('ed-wave'), ov = document.getElementById('ed-over');
-  cv.style.touchAction = 'none'; ov.style.touchAction = 'none';
-  const tOf = ev => { const r = cv.getBoundingClientRect(); return ed.vs + Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width)) * (ed.ve - ed.vs); };
-  const pxPerSec = () => cv.getBoundingClientRect().width / (ed.ve - ed.vs);
-  const clampSel = (a, b) => {
-    if (b - a > 15) { if (edMode === 's') a = b - 15; else b = a + 15; }
-    return [Math.max(0, a), Math.min(ed.dur, b)];
-  };
-  const snapT = t => {
-    if (!ed.snap) return t;
-    const sr = ed.sr, i0 = Math.max(1, Math.round(t * sr)), R = Math.round(0.02 * sr);
-    let best = i0, bv = 1e9;
-    for (let i = Math.max(1, i0 - R); i < Math.min(ed.mono.length - 1, i0 + R); i++) { const v = Math.abs(ed.mono[i]); if (v < bv) { bv = v; best = i; } }
-    return best / sr;
-  };
-  const setSel = (a, b) => { document.getElementById('ed-start').value = a.toFixed(2); document.getElementById('ed-end').value = b.toFixed(2); edSync(); };
-  const zoomAt = (tc, f) => {
-    const span = ed.ve - ed.vs, ns = Math.max(0.05, Math.min(ed.dur, span / f)), k = (tc - ed.vs) / span;
-    let vs = tc - k * ns, ve = vs + ns; if (vs < 0) { ve -= vs; vs = 0; } if (ve > ed.dur) { vs -= ve - ed.dur; ve = ed.dur; }
-    ed.vs = Math.max(0, vs); ed.ve = Math.min(ed.dur, ve); edDraw();
-  };
-  window.edZoomBtn = f => { if (ed) zoomAt((ed.vs + ed.ve) / 2, f); };
-  window.edViewAll = () => { if (ed) { ed.vs = 0; ed.ve = ed.dur; edDraw(); } };
-  window.edViewSel = () => { if (ed) { const m = (ed.end - ed.start) * 0.08 + 0.02; ed.vs = Math.max(0, ed.start - m); ed.ve = Math.min(ed.dur, ed.end + m); edDraw(); } };
-  cv.addEventListener('pointerdown', ev => {
-    if (!ed) return;
-    edPtrs.set(ev.pointerId, ev.clientX);
-    try { cv.setPointerCapture(ev.pointerId); } catch(e) {}
-    if (edPtrs.size === 2) {
-      const xs = [...edPtrs.values()];
-      edPinch = { d: Math.abs(xs[0] - xs[1]) || 1, vs: ed.vs, ve: ed.ve, mid: (xs[0] + xs[1]) / 2 };
-      edMode = 'pinch'; ed.busy = true; edDragInfo = null; return;
-    }
-    const t = tOf(ev), tol = 26 / pxPerSec();
-    edPush(); ed.busy = true;
-    edDragInfo = { x0: ev.clientX, t0: t, moved: false, s0: ed.start, e0: ed.end };
-    if (Math.abs(t - ed.start) <= tol && Math.abs(t - ed.start) <= Math.abs(t - ed.end)) edMode = 's';
-    else if (Math.abs(t - ed.end) <= tol) edMode = 'e';
-    else if (t > ed.start && t < ed.end) edMode = 'move';
-    else edMode = 'new';
-  });
-  cv.addEventListener('pointermove', ev => {
-    if (!ed || !edPtrs.has(ev.pointerId)) return;
-    edPtrs.set(ev.pointerId, ev.clientX);
-    if (edMode === 'pinch' && edPtrs.size >= 2 && edPinch) {
-      const xs = [...edPtrs.values()], d = Math.abs(xs[0] - xs[1]) || 1, mid = (xs[0] + xs[1]) / 2;
-      const r = cv.getBoundingClientRect(), span0 = edPinch.ve - edPinch.vs;
-      const ns = Math.max(0.05, Math.min(ed.dur, span0 * edPinch.d / d));
-      const tc = edPinch.vs + (edPinch.mid - r.left) / r.width * span0;
-      let vs = tc - (mid - r.left) / r.width * ns, ve = vs + ns;
-      if (vs < 0) { ve -= vs; vs = 0; } if (ve > ed.dur) { vs -= ve - ed.dur; ve = ed.dur; }
-      ed.vs = Math.max(0, vs); ed.ve = Math.min(ed.dur, ve); edDraw(); return;
-    }
-    if (!edDragInfo || edPtrs.size > 1) return;
-    if (Math.abs(ev.clientX - edDragInfo.x0) > 6) edDragInfo.moved = true;
-    if (!edDragInfo.moved) return;
-    const t = tOf(ev);
-    if (edMode === 's') { const [a, b] = clampSel(Math.min(snapT(t), ed.end - 0.05), ed.end); setSel(a, b); }
-    else if (edMode === 'e') { const [a, b] = clampSel(ed.start, Math.max(snapT(t), ed.start + 0.05)); setSel(a, b); }
-    else if (edMode === 'move') {
-      const len = edDragInfo.e0 - edDragInfo.s0; let a = edDragInfo.s0 + (t - edDragInfo.t0);
-      a = Math.max(0, Math.min(ed.dur - len, a)); setSel(a, a + len);
-    } else if (edMode === 'new') {
-      let a = snapT(Math.min(edDragInfo.t0, t)), b = snapT(Math.max(edDragInfo.t0, t));
-      if (b - a < 0.05) b = a + 0.05;
-      if (b - a > 15) { if (t < edDragInfo.t0) b = a + 15; else a = b - 15; }
-      setSel(Math.max(0, a), Math.min(ed.dur, b));
-    }
-  });
-  const up = ev => {
-    edPtrs.delete(ev.pointerId);
-    if (!ed) return;
-    if (edMode === 'pinch') { if (edPtrs.size < 2) { edPinch = null; edMode = null; ed.busy = false; } return; }
-    if (edDragInfo && !edDragInfo.moved) {
-      ed.cursor = Math.max(ed.start, Math.min(ed.end, edDragInfo.t0));
-      if (ed.playing) edPlay(); else edDraw();
-    } else if (edDragInfo) edRestartIfLoop();
-    edDragInfo = null; edMode = null; ed.busy = false; edSync();
-  };
-  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
-  cv.addEventListener('wheel', ev => {
-    if (!ed) return; ev.preventDefault();
-    if (ev.shiftKey) { const sp = ed.ve - ed.vs, d = (ev.deltaY + ev.deltaX) / cv.getBoundingClientRect().width * sp; const vs = Math.max(0, Math.min(ed.dur - sp, ed.vs + d)); ed.vs = vs; ed.ve = vs + sp; edDraw(); }
-    else zoomAt(tOf(ev), ev.deltaY < 0 ? 1.25 : 0.8);
-  }, { passive: false });
-  let ovDrag = false;
-  const ovMove = ev => {
-    if (!ed || !ovDrag) return;
-    const r = ov.getBoundingClientRect(), t = Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width)) * ed.dur, sp = ed.ve - ed.vs;
-    const vs = Math.max(0, Math.min(ed.dur - sp, t - sp / 2)); ed.vs = vs; ed.ve = vs + sp; edDraw();
-  };
-  ov.addEventListener('pointerdown', ev => { ovDrag = true; try { ov.setPointerCapture(ev.pointerId); } catch(e) {} ovMove(ev); });
-  ov.addEventListener('pointermove', ovMove);
-  ov.addEventListener('pointerup', () => { ovDrag = false; }); ov.addEventListener('pointercancel', () => { ovDrag = false; });
-}
-// ── lecture ──
-function edStop() {
-  try { if (ed && ed.src) { ed.src.onended = null; ed.src.stop(); } } catch(e) {}
-  if (ed) { ed.src = null; ed.playing = false; cancelAnimationFrame(ed.raf); }
-  const b = document.getElementById('ed-play'); if (b) b.textContent = '▶';
-}
-function edToggleLoop() { if (!ed) return; ed.loop = !ed.loop; document.getElementById('ed-loop').style.opacity = ed.loop ? '1' : '.5'; if (ed.playing) edPlay(); }
-function edRestartIfLoop() { if (ed && ed.playing) edPlay(); }
-function edTogglePlay() { if (!ed) return; if (ed.playing) { edStop(); edDraw(); } else edPlay(); }
 function edPlay() {
   if (!ed) return;
   edStop();
-  const data = edProcess(), c = edCtx(), len = data.length / ed.sr;
+  const data = edProcess(), c = edCtx();
   const ab = c.createBuffer(1, data.length, ed.sr); ab.getChannelData(0).set(data);
   const src = c.createBufferSource(); src.buffer = ab; src.connect(c.destination);
-  const off = Math.max(0, Math.min(len - 0.01, ed.cursor - ed.start));
-  if (ed.loop) { src.loop = true; src.loopStart = 0; src.loopEnd = len; }
   if (c.state === 'suspended') c.resume();
-  src.start(0, off);
-  ed.src = src; ed.playing = true; ed.t0 = c.currentTime; ed.off = off;
-  document.getElementById('ed-play').textContent = '⏸';
-  src.onended = () => { if (ed && ed.src === src) { ed.playing = false; ed.src = null; cancelAnimationFrame(ed.raf); document.getElementById('ed-play').textContent = '▶'; ed.cursor = ed.start; edDraw(); } };
-  const tick = () => {
-    if (!ed || !ed.playing) return;
-    let p = ed.off + (c.currentTime - ed.t0); if (ed.loop) p = p % len;
-    ed.cursor = Math.min(ed.end, ed.start + p); edDraw();
-    ed.raf = requestAnimationFrame(tick);
-  };
-  ed.raf = requestAnimationFrame(tick);
+  src.start(); ed.src = src;
 }
 function edProcess() {   // coupe + niveau + fondus -> Float32Array
   const a = Math.floor(ed.start * ed.sr), b = Math.min(ed.mono.length, Math.floor(ed.end * ed.sr)), n = b - a;
