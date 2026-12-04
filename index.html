@@ -717,7 +717,7 @@ body:has(#winner-overlay[style*="flex"]) #history-btn-spectator { display: none 
       <button onclick="openSoundSettings()" style="background:#1a0a2e;color:#c060ff;border:1px solid #c060ff;border-radius:8px;padding:8px 6px;font-size:11px;cursor:pointer">🔊 Réglage des sons</button>
     </div>
     <span style="font-size:10px;color:#444">Stats partagées entre tous les appareils</span><br>
-    <span style="font-size:9px;color:#333">Build v2026-12-04-67 (éditeur : base + lecture auto + zoom)</span>
+    <span style="font-size:9px;color:#333">Build v2026-12-04-68 (éditeur : 15 s max dans le morceau entier)</span>
   </div>
 </div>
 
@@ -762,7 +762,7 @@ body:has(#winner-overlay[style*="flex"]) #history-btn-spectator { display: none 
       <button onclick="edZoom(1.6)" class="btn-undo" style="font-size:16px;padding:5px 12px">+</button>
       <button onclick="edZoomAll()" class="btn-undo" style="padding:5px 8px">Tout</button>
     </div>
-    <div style="font-size:10px;color:#667;margin-top:3px">Fais glisser le cadre jaune le long du son : la sélection se joue toute seule quand tu lâches (15 s maximum).</div>
+    <div style="font-size:10px;color:#667;margin-top:3px">Fais glisser le cadre jaune le long du son : la sélection se joue toute seule quand tu lâches dans le morceau entier (15 s maximum).</div>
     <div id="ed-info" style="font-size:11px;color:#8aafd4;margin:6px 0 10px"></div>
     <div style="display:grid;grid-template-columns:auto 1fr;gap:8px 8px;align-items:center">
       <span>Début (s)</span><span style="display:flex;gap:4px"><button class="btn-undo" onclick="edNudge('ed-start',-0.1)">−0,1</button><input id="ed-start" type="text" inputmode="decimal" onfocus="edSel(this)" onclick="edSel(this)" oninput="edSync()" style="width:80px;background:#0f3460;color:#fff;border:1px solid #5aa8ff;border-radius:6px;padding:4px"><button class="btn-undo" onclick="edNudge('ed-start',0.1)">+0,1</button></span>
@@ -2292,6 +2292,10 @@ function edSync(init) {
   }
   let st = Math.max(0, Math.min(ed.dur, edVal('ed-start'))), en = Math.max(0, Math.min(ed.dur, edVal('ed-end')));
   if (en - st < 0.05) en = Math.min(ed.dur, st + 0.05);
+  if (en - st > 15) {   // 15 s maximum dans le morceau entier : on rogne la fin
+    en = st + 15; document.getElementById('ed-end').value = en.toFixed(2);
+    if (!ed.warned) { ed.warned = true; showToast('15 secondes maximum'); setTimeout(() => { if (ed) ed.warned = false; }, 2500); }
+  }
   ed.start = st; ed.end = en; ed.gainDb = edVal('ed-gain'); ed.fin = edVal('ed-fin'); ed.fout = edVal('ed-fout');
   if (st < ed.vs || en > ed.ve) {   // la sélection sort de la vue zoomée : on la ramène
     const sp = ed.ve - ed.vs; let vs = Math.max(0, Math.min(ed.dur - sp, st - sp * 0.1)); ed.vs = vs; ed.ve = Math.min(ed.dur, vs + sp);
