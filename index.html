@@ -272,7 +272,13 @@ thead { position: sticky; top: 0; z-index: 10; }
 .row-total td.active   { background: #1a2a4a; }
 .row-total td.warn-red { background: #3a2000 !important; color: #ffaa00 !important; }
 
-.row-malus td.has-malus { box-shadow: inset 0 0 0 2px #ff2d2d; background: #2a0d12; }
+.row-malus td.has-malus {
+  background-color: #2a0d12;
+  background-image: linear-gradient(#ff2d2d,#ff2d2d), linear-gradient(#ff2d2d,#ff2d2d), linear-gradient(#ff2d2d,#ff2d2d), linear-gradient(#ff2d2d,#ff2d2d);
+  background-repeat: no-repeat;
+  background-size: 100% 2px, 100% 2px, 2px 100%, 2px 100%;
+  background-position: top, bottom, left, right;
+}
 .tb-top { display:flex; gap:5px; align-items:center; margin-left:auto }
 .tb-row2 { display:flex; gap:6px; width:100%; padding:2px 0 4px }
 .tb-row2 .btn-undo { flex:1; padding:6px 4px; font-size:12px }
@@ -711,7 +717,7 @@ body:has(#winner-overlay[style*="flex"]) #history-btn-spectator { display: none 
       <button onclick="openSoundSettings()" style="background:#1a0a2e;color:#c060ff;border:1px solid #c060ff;border-radius:8px;padding:8px 6px;font-size:11px;cursor:pointer">🔊 Réglage des sons</button>
     </div>
     <span style="font-size:10px;color:#444">Stats partagées entre tous les appareils</span><br>
-    <span style="font-size:9px;color:#333">Build v2026-12-04-63 (code des sons sans prompt)</span>
+    <span style="font-size:9px;color:#333">Build v2026-12-04-64 (liseré malus, clavier, éditeur)</span>
   </div>
 </div>
 
@@ -747,10 +753,11 @@ body:has(#winner-overlay[style*="flex"]) #history-btn-spectator { display: none 
     <button class="btn-close-stats" onclick="edClose()">✕ Annuler</button></div>
   <div style="flex:1;overflow-y:auto;padding:10px 12px;color:#ddd;font-size:13px">
     <canvas id="ed-canvas" width="340" height="90" style="width:100%;border-radius:8px"></canvas>
+    <div style="font-size:10px;color:#667;margin-top:3px">Fais glisser le cadre jaune le long du son pour choisir le passage (15 s maximum).</div>
     <div id="ed-info" style="font-size:11px;color:#8aafd4;margin:6px 0 10px"></div>
     <div style="display:grid;grid-template-columns:auto 1fr;gap:8px 8px;align-items:center">
-      <span>Début (s)</span><span style="display:flex;gap:4px"><button class="btn-undo" onclick="edNudge('ed-start',-0.1)">−0,1</button><input id="ed-start" type="number" step="0.01" min="0" oninput="edSync()" style="width:80px;background:#0f3460;color:#fff;border:1px solid #5aa8ff;border-radius:6px;padding:4px"><button class="btn-undo" onclick="edNudge('ed-start',0.1)">+0,1</button></span>
-      <span>Fin (s)</span><span style="display:flex;gap:4px"><button class="btn-undo" onclick="edNudge('ed-end',-0.1)">−0,1</button><input id="ed-end" type="number" step="0.01" min="0" oninput="edSync()" style="width:80px;background:#0f3460;color:#fff;border:1px solid #5aa8ff;border-radius:6px;padding:4px"><button class="btn-undo" onclick="edNudge('ed-end',0.1)">+0,1</button></span>
+      <span>Début (s)</span><span style="display:flex;gap:4px"><button class="btn-undo" onclick="edNudge('ed-start',-0.1)">−0,1</button><input id="ed-start" type="text" inputmode="decimal" onfocus="edSel(this)" onclick="edSel(this)" oninput="edSync()" style="width:80px;background:#0f3460;color:#fff;border:1px solid #5aa8ff;border-radius:6px;padding:4px"><button class="btn-undo" onclick="edNudge('ed-start',0.1)">+0,1</button></span>
+      <span>Fin (s)</span><span style="display:flex;gap:4px"><button class="btn-undo" onclick="edNudge('ed-end',-0.1)">−0,1</button><input id="ed-end" type="text" inputmode="decimal" onfocus="edSel(this)" onclick="edSel(this)" oninput="edSync()" style="width:80px;background:#0f3460;color:#fff;border:1px solid #5aa8ff;border-radius:6px;padding:4px"><button class="btn-undo" onclick="edNudge('ed-end',0.1)">+0,1</button></span>
       <span>Niveau (dB)</span><span style="display:flex;gap:6px;align-items:center"><input id="ed-gain" type="range" min="-20" max="24" step="0.5" value="0" oninput="edSync()" style="flex:1"><button class="btn-undo" onclick="edNormalize()">Normaliser</button></span>
       <span>Fondu entrée (s)</span><input id="ed-fin" type="range" min="0" max="3" step="0.1" value="0" oninput="edSync()">
       <span>Fondu sortie (s)</span><input id="ed-fout" type="range" min="0" max="3" step="0.1" value="0" oninput="edSync()">
@@ -2088,9 +2095,9 @@ function sndRow(label, name) {
     <span data-vol="${name}" style="width:40px;text-align:right;font-size:11px;color:#aaa">${pct} %</span></div>`;
 }
 function openSoundSettings() {
+  blurActive();
   const m = document.getElementById('sound-code-modal'), i = document.getElementById('sound-code-input');
   i.value = ''; m.style.display = 'flex';
-  setTimeout(() => i.focus(), 50);
 }
 function soundCodeCancel() {
   const i = document.getElementById('sound-code-input'); i.blur(); i.value = '';
@@ -2152,6 +2159,7 @@ function curveSvg(b) {
 
 // ── Records & palmarès ──
 async function showRecords() {
+  blurActive();
   const scr = document.getElementById('records-screen'), body = document.getElementById('records-body');
   scr.style.display = 'flex';
   body.innerHTML = '<p style="color:#888;text-align:center;padding:20px">Calcul…</p>';
@@ -2245,6 +2253,7 @@ function openSoundEditor(key) {
       const n = buf.length, mono = new Float32Array(n), ch = buf.numberOfChannels;
       for (let c = 0; c < ch; c++) { const d = buf.getChannelData(c); for (let i = 0; i < n; i++) mono[i] += d[i] / ch; }
       Object.assign(ed, { mono, sr: buf.sampleRate, dur: buf.duration, start: 0, end: Math.min(buf.duration, 15), gainDb: 0, fin: 0, fout: 0 });
+      edBindDrag();
       document.getElementById('ed-title').textContent = 'Son : ' + key + ' — ' + f.name;
       document.getElementById('sound-editor').style.display = 'flex';
       edSync(true);
@@ -2254,8 +2263,9 @@ function openSoundEditor(key) {
 }
 function edClose() { edStop(); document.getElementById('sound-editor').style.display = 'none'; if (ed && ed.ctx) { try { ed.ctx.close(); } catch(e) {} } ed = null; }
 function edStop() { try { if (ed && ed.src) { ed.src.stop(); ed.src = null; } } catch(e) {} }
-function edVal(id) { return parseFloat(document.getElementById(id).value) || 0; }
-function edNudge(id, d) { const e = document.getElementById(id); e.value = (parseFloat(e.value || 0) + d).toFixed(2); edSync(); }
+function edVal(id) { return parseFloat(String(document.getElementById(id).value).replace(',', '.')) || 0; }
+function edSel(el) { setTimeout(() => { try { el.setSelectionRange(0, 9999); } catch(e) { el.select(); } }, 0); }
+function edNudge(id, d) { const e = document.getElementById(id); e.value = Math.max(0, edVal(id) + d).toFixed(2); edSync(); }
 function edSync(init) {
   if (!ed) return;
   if (init) {
@@ -2273,6 +2283,30 @@ function edSync(init) {
     `Durée : ${len.toFixed(2)} s · niveau ${ed.gainDb > 0 ? '+' : ''}${ed.gainDb} dB · fondu entrée ${ed.fin} s · sortie ${ed.fout} s` +
     (len > 15 ? ' — ⚠ 15 s maximum' : '') + ` · ~${Math.round(len * 8)} Ko`;
   edDraw();
+}
+let edDragBound = false, edDragOff = null;
+function edBindDrag() {
+  if (edDragBound) return; edDragBound = true;
+  const cv = document.getElementById('ed-canvas');
+  cv.style.touchAction = 'none';
+  const tAt = ev => { const r = cv.getBoundingClientRect(); return Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width)) * ed.dur; };
+  const moveTo = start => {
+    const len = ed.end - ed.start;
+    start = Math.max(0, Math.min(ed.dur - len, start));
+    document.getElementById('ed-start').value = start.toFixed(2);
+    document.getElementById('ed-end').value = (start + len).toFixed(2);
+    edSync();
+  };
+  cv.addEventListener('pointerdown', ev => {
+    if (!ed) return;
+    const t = tAt(ev);
+    edDragOff = (t >= ed.start && t <= ed.end) ? t - ed.start : (ed.end - ed.start) / 2;   // hors du cadre : on le centre sur le doigt
+    try { cv.setPointerCapture(ev.pointerId); } catch(e) {}
+    moveTo(t - edDragOff);
+  });
+  cv.addEventListener('pointermove', ev => { if (ed && edDragOff !== null) moveTo(tAt(ev) - edDragOff); });
+  const up = () => { edDragOff = null; };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
 }
 function edDraw() {
   const cv = document.getElementById('ed-canvas'), g = cv.getContext('2d'), W = cv.width, H = cv.height;
@@ -2343,7 +2377,8 @@ async function edSave() {
   } catch(e) { showToast('Échec de l’enregistrement ❌ (serveur à mettre à jour ?)'); }
 }
 updateMasterSoundBtn();
-function showRules() { document.getElementById('rules-screen').style.display = 'flex'; }
+function blurActive() { try { const a = document.activeElement; if (a && a !== document.body && a.blur) a.blur(); } catch(e) {} }
+function showRules() { blurActive(); document.getElementById('rules-screen').style.display = 'flex'; }
 function closeRules() { document.getElementById('rules-screen').style.display = 'none'; }
 function rulesTab(t) {
   document.getElementById('rules-jeu').style.display = t === 'jeu' ? '' : 'none';
@@ -3252,6 +3287,7 @@ function joinRelativeTime(iso) {
 }
 
 async function showStats() {
+  blurActive();
   document.getElementById('winner-overlay').style.display = 'none';
   document.getElementById('stats-screen').style.display = 'flex';
   const tbody = document.getElementById('stats-tbody');
@@ -3562,6 +3598,7 @@ function openBoardViewer(id) {
 }
 
 async function showHistory() {
+  blurActive();
   const scr = document.getElementById('history-screen');
   const body = document.getElementById('history-body');
   scr.style.display = 'flex';
