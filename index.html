@@ -272,13 +272,13 @@ thead { position: sticky; top: 0; z-index: 10; }
 .row-total td.active   { background: #1a2a4a; }
 .row-total td.warn-red { background: #3a2000 !important; color: #ffaa00 !important; }
 
-.row-malus td.has-malus {
-  background-color: #2a0d12;
+.row-malus td:not(.col-label) {
   background-image: linear-gradient(#ff2d2d,#ff2d2d), linear-gradient(#ff2d2d,#ff2d2d), linear-gradient(#ff2d2d,#ff2d2d), linear-gradient(#ff2d2d,#ff2d2d);
   background-repeat: no-repeat;
-  background-size: 100% 2px, 100% 2px, 2px 100%, 2px 100%;
+  background-size: 100% 1.5px, 100% 1.5px, 1.5px 100%, 1.5px 100%;
   background-position: top, bottom, left, right;
 }
+.row-malus td.has-malus { background-color: #2a0d12; }
 .tb-top { display:flex; gap:5px; align-items:center; margin-left:auto }
 .tb-row2 { display:flex; gap:6px; width:100%; padding:2px 0 4px }
 .tb-row2 .btn-undo { flex:1; padding:6px 4px; font-size:12px }
@@ -717,7 +717,7 @@ body:has(#winner-overlay[style*="flex"]) #history-btn-spectator { display: none 
       <button onclick="openSoundSettings()" style="background:#1a0a2e;color:#c060ff;border:1px solid #c060ff;border-radius:8px;padding:8px 6px;font-size:11px;cursor:pointer">🔊 Réglage des sons</button>
     </div>
     <span style="font-size:10px;color:#444">Stats partagées entre tous les appareils</span><br>
-    <span style="font-size:9px;color:#333">Build v2026-12-04-68 (éditeur : 15 s max dans le morceau entier)</span>
+    <span style="font-size:9px;color:#333">Build v2026-12-05-69 (malus cerclés dès le début, historique sans limite)</span>
   </div>
 </div>
 
@@ -2172,7 +2172,15 @@ async function showRecords() {
   scr.style.display = 'flex';
   body.innerHTML = '<p style="color:#888;text-align:center;padding:20px">Calcul…</p>';
   let games = null;
-  try { const r = await fetch('/api/games?limit=500'); if (r.ok) games = await r.json(); } catch(e) {}
+  try {
+    games = [];
+    for (let off = 0; off < 20000; off += 200) {   // toutes les parties, par paquets de 200
+      const r = await fetch('/api/games?limit=200&offset=' + off);
+      if (!r.ok) { if (!games.length) games = null; break; }
+      const page = await r.json(); games = games.concat(page);
+      if (page.length < 200) break;
+    }
+  } catch(e) {}
   if (!games || !games.length) { body.innerHTML = '<p style="color:#ff8c8c;text-align:center;padding:20px">Pas assez de parties enregistrées (ou serveur indisponible).</p>'; return; }
   const esc = t => String(t).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
   games = games.map(g => ({ at: g.playedAt ? new Date(g.playedAt).getTime() : ((g.data || {}).at || 0), d: g.data || {} })).sort((a, b) => a.at - b.at);
@@ -3646,7 +3654,7 @@ async function showHistory() {
   const esc = t => String(t).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
   historyGames = {};
   games.forEach(g => { historyGames[g.id] = g; });
-  body.innerHTML = games.map(g => {
+  const cardHtml = g => {
     const d = g.data || {};
     const when = new Date(g.playedAt || d.at || Date.now()).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
     const pl = (d.players || []).slice().sort((a, b) => a.rank - b.rank);
@@ -3657,7 +3665,23 @@ async function showHistory() {
         `<span>${Number(p.total).toLocaleString('fr-FR')} <span style="color:#888;font-size:11px">${extra}</span></span></div>`;
     }).join('');
     return `<div onclick="openBoardViewer('${esc(g.id)}')" style="cursor:pointer;background:#16213e;border:1px solid #2a3a60;border-radius:10px;padding:8px 12px;margin-bottom:8px"><div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#888;margin-bottom:4px"><span>${when}</span>${spectatorMode ? '' : `<button onclick="event.stopPropagation();deleteGamePrompt('${esc(g.id)}')" style="background:none;border:1px solid #ff5555;color:#ff5555;border-radius:6px;padding:1px 8px;font-size:11px;cursor:pointer">🗑</button>`}</div>${lines}</div>`;
-  }).join('');
+  };
+  window.historyCardHtml = cardHtml;
+  historyOffset = games.length;
+  body.innerHTML = games.map(cardHtml).join('') + (games.length >= 50 ? '<button id="history-more" onclick="historyMore()" style="width:100%;background:#0f3460;color:#8aafd4;border:1px solid #2a3a60;border-radius:8px;padding:10px;font-size:13px">Voir plus de parties</button>' : '');
+}
+let historyOffset = 0;
+async function historyMore() {
+  const btn = document.getElementById('history-more');
+  if (btn) btn.textContent = 'Chargement…';
+  try {
+    const res = await fetch('/api/games?limit=50&offset=' + historyOffset);
+    const more = res.ok ? await res.json() : [];
+    more.forEach(g => { historyGames[g.id] = g; });
+    if (btn) btn.insertAdjacentHTML('beforebegin', more.map(window.historyCardHtml).join(''));
+    historyOffset += more.length;
+    if (btn) { if (more.length < 50) btn.remove(); else btn.textContent = 'Voir plus de parties'; }
+  } catch(e) { if (btn) btn.textContent = 'Échec — réessayer'; }
 }
 
 async function exportStatsBackup() {

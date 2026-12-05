@@ -411,8 +411,9 @@ app.get('/api/live-games', async (req, res) => {
 // ── Historique des parties ──
 app.get('/api/games', async (req, res) => {
   try {
-    const limit = Math.min(parseInt(req.query.limit, 10) || 50, 200);
-    const r = await pool.query('SELECT game_id, played_at, data FROM game_history ORDER BY played_at DESC LIMIT $1', [limit]);
+    const limit = Math.min(parseInt(req.query.limit, 10) || 50, 500);
+    const offset = Math.max(parseInt(req.query.offset, 10) || 0, 0);
+    const r = await pool.query('SELECT game_id, played_at, data FROM game_history ORDER BY played_at DESC LIMIT $1 OFFSET $2', [limit, offset]);
     res.json(r.rows.map(row => ({ id: row.game_id, playedAt: row.played_at, data: row.data })));
   } catch (err) {
     console.error(err);
