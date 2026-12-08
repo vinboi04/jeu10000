@@ -260,30 +260,31 @@ table { border-collapse: collapse; table-layout: fixed; width: 100%; }
 .col-label { width: 28px; min-width: 28px; max-width: 28px; }
 td { border: 1px solid #1e2a45; text-align: center; padding: 4px 2px; font-size: 12px; vertical-align: middle; }
 thead { position: sticky; top: 0; z-index: 10; }
+#row-malus td { border-bottom: 3px solid #5a8fe0; }
 
 .row-order td { display: none; } /* ligne numéros supprimée */
-.row-name  td { font-size: 12px; font-weight: bold; background: #16213e; color: #aaa; padding: 3px 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row-name  td { font-size: 12px; font-weight: bold; background: #1d3160; color: #aaa; padding: 3px 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* Joueur actif : fond rouge foncé + texte blanc vif */
 .nm-wrap { display: flex; justify-content: center; align-items: center; gap: 2px; min-width: 0; }
 .nm-wrap .nm { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .nm-wrap .ic { flex-shrink: 0; }
-.row-name  td.active  { color: #fff; background: #3a0e1e; border-bottom: 2px solid #e94560; }
-.row-total td { font-size: 15px; font-weight: 900; background: #12192e; color: #e94560; }
-.row-total td.active   { background: #1a2a4a; }
+.row-name  td.active  { color: #fff; background: #0f3a24; border-bottom: 2px solid #3ddc84; }
+.row-total td { font-size: 15px; font-weight: 900; background: #172a52; color: #f4f7ff; }
+.row-total td.active   { background: #1f3a6a; }
 .row-total td.warn-red { background: #3a2000 !important; color: #ffaa00 !important; }
 
 .row-malus td:not(.col-label) {
-  background-image: linear-gradient(#ff2d2d,#ff2d2d), linear-gradient(#ff2d2d,#ff2d2d), linear-gradient(#ff2d2d,#ff2d2d), linear-gradient(#ff2d2d,#ff2d2d);
+  background-image: linear-gradient(#ffd93d,#ffd93d), linear-gradient(#ffd93d,#ffd93d), linear-gradient(#ffd93d,#ffd93d), linear-gradient(#ffd93d,#ffd93d);
   background-repeat: no-repeat;
-  background-size: 100% 1.5px, 100% 1.5px, 1.5px 100%, 1.5px 100%;
+  background-size: 100% 1px, 100% 1px, 1px 100%, 1px 100%;
   background-position: top, bottom, left, right;
 }
-.row-malus td.has-malus { background-color: #2a0d12; }
+.row-malus td.has-malus { background-color: #2a2208; }
 .tb-top { display:flex; gap:5px; align-items:center; margin-left:auto }
 .tb-row2 { display:flex; gap:6px; width:100%; padding:2px 0 4px }
 .tb-row2 .btn-undo { flex:1; padding:6px 4px; font-size:12px }
 .topbar h1 { white-space:nowrap }
-.row-malus td { font-size: 11px; background: #0d1526; color: #ffd93d; line-height: 1.6; white-space: pre-line; padding: 3px 2px; }
+.row-malus td { font-size: 11px; background: #0f1d3d; color: #ffd93d; line-height: 1.6; white-space: pre-line; padding: 3px 2px; }
 
 .row-score td         { font-size: 12px; background: #13192b; color: #9090a8; }
 .row-score td.active  { background: #151e35; }
@@ -454,9 +455,8 @@ body:has(#winner-overlay[style*="flex"]) #history-btn-spectator { display: none 
       <span id="master-viewer-count" style="font-size:11px;color:#aaa"></span>
     </div>
     <div id="game-owner-actions" class="tb-row2">
-      <button class="btn-undo" onclick="passerTour()" style="color:#aaa;border-color:#667">⏭ Passer</button>
       <button class="btn-undo" onclick="undo()">↩ Undo</button>
-      <button class="btn-undo" onclick="openAbandon()" style="color:#e94560;border-color:#e94560">Abandon</button>
+      <button class="btn-undo" onclick="passerTour()" style="color:#aaa;border-color:#667">⏭ Passer</button>
     </div>
   </div>
   <div class="gap-zone" id="gap-zone"></div>
@@ -471,6 +471,7 @@ body:has(#winner-overlay[style*="flex"]) #history-btn-spectator { display: none 
   <div class="dice-zone">
     <button class="dice-btn" style="background:#2a1a00;color:#ffaa00;border-color:#ffaa00;font-weight:bold" onclick="openCarreMenu()">🎲 CARRÉ</button>
     <button class="dice-btn dice-btn-n" onclick="ultimateNenette()">Ultimate Nenette</button>
+    <button class="dice-btn" style="margin-left:auto;background:#1a0a10;color:#e94560;border-color:#e94560" onclick="openAbandon()">Abandon</button>
   </div>
   <div class="table-wrapper">
     <table id="game-table">
@@ -717,7 +718,7 @@ body:has(#winner-overlay[style*="flex"]) #history-btn-spectator { display: none 
       <button onclick="openSoundSettings()" style="background:#1a0a2e;color:#c060ff;border:1px solid #c060ff;border-radius:8px;padding:8px 6px;font-size:11px;cursor:pointer">🔊 Réglage des sons</button>
     </div>
     <span style="font-size:10px;color:#444">Stats partagées entre tous les appareils</span><br>
-    <span style="font-size:9px;color:#333">Build v2026-12-08-72 (courbe sur la page victoire)</span>
+    <span style="font-size:9px;color:#333">Build v2026-12-08-73 (couleurs du tableau, boutons déplacés)</span>
   </div>
 </div>
 
