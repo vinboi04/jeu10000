@@ -226,7 +226,8 @@ body {
 .btn-undo { background: #0f3460; color: #ccc; border: 1px solid #e94560; border-radius: 6px; padding: 3px 9px; font-size: 12px; cursor: pointer; }
 
 /* Turn indicator — supprimé, fusionné dans topbar */
-.gap-zone { background: #0d1526; border-bottom: 2px solid #0f3460; padding: 4px 10px; display: flex; justify-content: center; gap: 8px; flex-shrink: 0; flex-wrap: wrap; min-height: 24px; }
+.gap-zone { background: #0d1526; border-bottom: 2px solid #0f3460; padding: 4px 10px; display: flex; justify-content: center; gap: 6px; flex-shrink: 0; flex-wrap: nowrap; overflow: hidden; min-height: 24px; }
+.gap-zone > * { white-space: nowrap; font-size: var(--gz, 11px) !important; padding: 2px 6px !important; flex-shrink: 0; }
 .gap-badge { border-radius: 12px; padding: 2px 8px; font-size: 11px; font-weight: bold; }
 .gap-badge-1 { background: #3a2a00; color: #ffcc00; border: 1px solid #ffcc00; }
 .gap-badge-2 { background: #2a1500; color: #ff8844; border: 1px solid #ff8844; }
@@ -280,9 +281,10 @@ thead { position: sticky; top: 0; z-index: 10; }
   background-position: top, bottom, left, right;
 }
 .row-malus td.has-malus { background-color: #2a2208; }
-.tb-top { display:flex; gap:3px; align-items:center; margin-left:auto; flex-shrink:0 }
+.tb-top { display:flex; gap:4px; align-items:center; width:100%; flex-shrink:0 }
+.tb-top .btn-undo { flex:1 }
 .tb-top .btn-undo { padding:4px 7px !important }
-.topbar h1 { letter-spacing:1px !important; font-size:13px !important }
+
 .tb-row2 { display:flex; gap:6px; width:100%; padding:2px 0 4px }
 .tb-row2 .btn-undo { flex:1; padding:6px 4px; font-size:12px }
 .topbar h1 { white-space:nowrap }
@@ -447,7 +449,7 @@ body:has(#winner-overlay[style*="flex"]) #history-btn-spectator { display: none 
     <button onclick="quitSpectator()" style="margin-left:10px;background:none;border:1px solid #c060ff;color:#c060ff;border-radius:6px;padding:2px 8px;font-size:11px;cursor:pointer">Quitter</button>
   </div>
   <div class="topbar">
-    <h1>🎲 10 000</h1>
+    
     <div class="tb-top">
       <button class="btn-undo" onclick="showStats()" style="color:#8aafd4;border-color:#8aafd4;font-size:12px;padding:4px 9px">Stats</button>
       <button class="btn-undo" onclick="showJoinScreen()" style="color:#c060ff;border-color:#c060ff;font-size:12px;padding:4px 9px">👁</button>
@@ -472,8 +474,8 @@ body:has(#winner-overlay[style*="flex"]) #history-btn-spectator { display: none 
     <button class="btn-fin" onclick="finDeTour()">FIN ▶</button>
   </div>
   <div class="dice-zone">
-    <button class="dice-btn" style="background:#2a1a00;color:#ffaa00;border-color:#ffaa00;font-weight:bold" onclick="openCarreMenu()">🎲 CARRÉ</button>
-    <button class="dice-btn dice-btn-n" onclick="ultimateNenette()">Ultimate Nenette</button>
+    <button class="dice-btn" style="flex:1;padding:7px 7px;background:#2a1a00;color:#ffaa00;border-color:#ffaa00;font-weight:bold" onclick="openCarreMenu()">🎲 CARRÉ</button>
+    <button class="dice-btn dice-btn-n" style="flex:1;padding:7px 7px" onclick="ultimateNenette()">Ultimate Nenette</button>
   </div>
   <div class="table-wrapper">
     <table id="game-table">
@@ -720,7 +722,7 @@ body:has(#winner-overlay[style*="flex"]) #history-btn-spectator { display: none 
       <button onclick="openSoundSettings()" style="background:#1a0a2e;color:#c060ff;border:1px solid #c060ff;border-radius:8px;padding:8px 6px;font-size:11px;cursor:pointer">🔊 Réglage des sons</button>
     </div>
     <span style="font-size:10px;color:#444">Stats partagées entre tous les appareils</span><br>
-    <span style="font-size:9px;color:#333">Build v2026-12-08-75 (records sans palmarès)</span>
+    <span style="font-size:9px;color:#333">Build v2026-12-08-76 (barre du jeu allégée, écarts sur une ligne)</span>
   </div>
 </div>
 
@@ -1394,7 +1396,15 @@ function updateTurnIndicator() {
       gapZone.appendChild(b2);
     }
   }
+  fitGapZone();
 }
+function fitGapZone() {   // tout sur une ligne : on réduit le texte si ça déborde
+  const z = document.getElementById('gap-zone');
+  if (!z) return;
+  let f = 11; z.style.setProperty('--gz', f + 'px');
+  while (z.scrollWidth > z.clientWidth + 1 && f > 7) { f -= 0.5; z.style.setProperty('--gz', f + 'px'); }
+}
+window.addEventListener('resize', () => { try { fitGapZone(); } catch(e) {} });
 
 // ═══════════════════════════════════════════
 // RACCOURCIS SCORE
