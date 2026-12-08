@@ -725,7 +725,7 @@ body:has(#winner-overlay[style*="flex"]) #history-btn-spectator { display: none 
       <button onclick="openSoundSettings()" style="background:#1a0a2e;color:#c060ff;border:1px solid #c060ff;border-radius:8px;padding:8px 6px;font-size:11px;cursor:pointer">🔊 Réglage des sons</button>
     </div>
     <span style="font-size:10px;color:#444">Stats partagées entre tous les appareils</span><br>
-    <span style="font-size:9px;color:#333">Build v2026-12-05-70 (installable : manifeste et icône)</span>
+    <span style="font-size:9px;color:#333">Build v2026-12-08-71 (courbe sur la page victoire)</span>
   </div>
 </div>
 
@@ -791,6 +791,7 @@ body:has(#winner-overlay[style*="flex"]) #history-btn-spectator { display: none 
   <h2 id="winner-text">🏆</h2>
   <p id="winner-sub"></p>
   <div id="winner-summary" style="max-height:30vh;overflow:auto;-webkit-overflow-scrolling:touch;width:min(92vw,420px);flex-shrink:0"></div>
+  <div id="winner-curve" style="width:min(92vw,420px);flex-shrink:0"></div>
   <button class="btn-new-game" onclick="newGame()">Nouvelle partie</button>
   <button id="winner-change-players-btn" class="btn-continue" onclick="changePlayers()" style="margin-top:4px">👥 Changer les joueurs</button>
   <button id="winner-undo-last-btn" onclick="undo()" style="background:none;border:1px solid #ff8c8c;color:#ff8c8c;border-radius:10px;padding:10px 24px;font-size:14px;cursor:pointer;margin-top:4px">↩ Annuler le dernier coup</button>
@@ -2844,6 +2845,7 @@ async function showWinner(idx, exact, isCorrection) {
 }
 
 function renderWinnerSummary() {
+  try { const cv = document.getElementById('winner-curve'); if (cv && players.length) cv.innerHTML = curveSvg(boardSnapshot()); } catch(e) {}
   const el = document.getElementById('winner-summary');
   if (!el || !players.length) return;
   const esc = t => String(t).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
