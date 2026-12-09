@@ -226,12 +226,12 @@ body {
 .btn-undo { background: #0f3460; color: #ccc; border: 1px solid #e94560; border-radius: 6px; padding: 3px 9px; font-size: 12px; cursor: pointer; }
 
 /* Turn indicator — supprimé, fusionné dans topbar */
-.gap-zone { background: #0d1526; border-bottom: 2px solid #0f3460; padding: 4px 10px; display: flex; justify-content: center; gap: 6px; flex-shrink: 0; flex-wrap: nowrap; overflow: hidden; min-height: 24px; }
-.gap-zone > * { white-space: nowrap; font-size: var(--gz, 11px) !important; padding: 2px 6px !important; flex-shrink: 0; }
+.gap-zone { background: #0d1526; border-bottom: 2px solid #0f3460; padding: 6px 10px; display: flex; justify-content: center; gap: 6px; flex-shrink: 0; flex-wrap: nowrap; overflow: hidden; min-height: 32px; }
+.gap-zone > * { white-space: nowrap; font-size: var(--gz, 11px) !important; padding: 5px 7px !important; flex-shrink: 0; }
 .gap-badge { border-radius: 12px; padding: 2px 8px; font-size: 11px; font-weight: bold; }
-.gap-badge-1 { background: #3a2a00; color: #ffcc00; border: 1px solid #ffcc00; }
-.gap-badge-2 { background: #2a1500; color: #ff8844; border: 1px solid #ff8844; }
-.gap-leader { background: #0a3a15; color: #00ff88; border: 1px solid #00ff88; border-radius: 12px; padding: 2px 8px; font-size: 11px; font-weight: bold; }
+.gap-badge-1 { background: #3a2a00; color: #ffcc00; border: 2px solid #ffcc00; }
+.gap-badge-2 { background: #2a1500; color: #ff8844; border: 2px solid #ff8844; }
+.gap-leader { background: #0a3a15; color: #00ff88; border: 2px solid #00ff88; border-radius: 12px; padding: 2px 8px; font-size: 11px; font-weight: bold; }
 
 /* Score input zone */
 .input-zone { background: #16213e; border-bottom: 2px solid #0f3460; padding: 6px 8px; display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
@@ -630,14 +630,24 @@ body:has(#winner-overlay[style*="flex"]) #history-btn-spectator { display: none 
         </ul>
       </details>
 
+      <details><summary>🧭 L'écran de jeu</summary>
+        <ul>
+          <li><b>Barre du haut</b> : <b>Stats</b>, <b>👁</b> (suivre une partie), <b>📜</b> (historique), <b>📖</b> (ces règles), <b>🔊</b> (couper ou remettre tous les sons) et <b>Abandon</b>. Si la ligne est trop longue, fais-la glisser vers la gauche.</li>
+          <li>Dessous, <b>↩ Undo</b> et <b>⏭ Passer</b>.</li>
+          <li><b>Ligne d'écart</b> : elle montre où en est le joueur dont c'est le tour. Le leader voit « 🏆 Leader ! » et l'avance sur le 2ᵉ. Les autres voient l'écart avec le joueur juste devant, avec celui d'encore avant, et le 2ᵉ voit aussi ce qui lui reste avant 10 000.</li>
+          <li>Dans le tableau, la case du <b>nom du joueur en cours</b> est en <b>vert</b>. Le bloc nom / total / malus est dans des bleus plus foncés que les scores, et la case des <b>malus</b> est cerclée de <b>jaune</b>.</li>
+          <li>En bas, les boutons de score, puis <b>🎲 CARRÉ</b> et <b>Ultimate Nenette</b> sur toute la largeur.</li>
+        </ul>
+      </details>
+
       <details><summary>✍️ Noter un tour</summary>
         <ul>
           <li>Compose le score avec les <b>boutons de score</b> (verts pour les petits scores, rouges pour les gros) ou au <b>clavier</b>. <b>⌫ Effacer</b> remet à zéro la saisie.</li>
           <li><b>FIN ▶ / FIN DE TOUR ▶</b> valide le score et passe au joueur suivant.</li>
           <li><b>x</b> : tour à zéro en un clic. <b>O</b> : nénette (compte comme un x et finit le tour). <b>F</b> : une faute (le joueur garde la main).</li>
-          <li><b>Yam</b> : choisis le dé du Yam (1 à 6) ; il est noté dans les stats (le score se saisit ensuite normalement).</li>
+          <li><b>Yam</b> : six boutons de dé s'ouvrent, choisis le dé du Yam (1 à 6) ou <b>Annuler</b>. La ligne affiche par exemple « Yam 5 » et le dé est noté dans les stats (le score se saisit ensuite normalement).</li>
           <li><b>⏭ Passer</b> : le joueur saute ce tour sans compter de zéro.</li>
-          <li><b>↩ Undo</b> annule la dernière action, autant de fois que nécessaire.</li>
+          <li><b>↩ Undo</b> annule la dernière action (y compris un Yam), autant de fois que nécessaire.</li>
           <li><b>Abandon</b> arrête la partie en cours.</li>
         </ul>
       </details>
@@ -659,7 +669,7 @@ body:has(#winner-overlay[style*="flex"]) #history-btn-spectator { display: none 
 
       <details><summary>🏁 Fin de partie et de session</summary>
         <ul>
-          <li>À la victoire, un écran récapitule la partie. <b>Nouvelle partie</b> garde les mêmes joueurs, <b>Changer les joueurs</b> permet de modifier la liste.</li>
+          <li>À la victoire, un écran récapitule la partie, avec la <b>courbe des scores</b> de chaque joueur tour par tour. <b>Nouvelle partie</b> garde les mêmes joueurs, <b>Changer les joueurs</b> permet de modifier la liste.</li>
           <li>Les F et les O se cumulent d'une partie à l'autre tant que la <b>session</b> dure.</li>
           <li><b>🔄 Fin de session</b> affiche le résumé de la session et remet les compteurs F et O à zéro.</li>
         </ul>
@@ -667,8 +677,9 @@ body:has(#winner-overlay[style*="flex"]) #history-btn-spectator { display: none 
 
       <details><summary>📊 Stats, historique, spectateurs</summary>
         <ul>
-          <li><b>📊 Stats</b> : statistiques cumulées de chaque joueur, partagées entre les appareils.</li>
-          <li><b>📜 Historique</b> : les 50 dernières parties avec leur tableau. La suppression d'une partie demande le code administrateur.</li>
+          <li><b>📊 Stats</b> : statistiques cumulées de chaque joueur, partagées entre les appareils. Dans la colonne <b>🎲 Yam</b>, « 3 (1·5·5) » veut dire 3 Yams, dont les dés connus sont 1, 5 et 5. Les Yams faits avant l'ajout du dé comptent dans le total mais n'ont pas de dé.</li>
+          <li><b>🏅 Records</b> (en bas des stats) : roi du pet, plus longue série de victoires, plus grosse remontée, victoire la plus rapide, calculés sur toutes les parties de l'historique.</li>
+          <li><b>📜 Historique</b> : les parties les plus récentes en premier, par paquets de 50 (bouton <b>Voir plus de parties</b>). Ouvre une partie pour voir son tableau et sa <b>courbe des scores</b>. La suppression d'une partie demande le code administrateur.</li>
           <li><b>👁 Voir une partie</b> : suivre en direct, sans pouvoir jouer, une partie lancée sur un autre appareil (le tableau se met à jour tout seul).</li>
         </ul>
       </details>
@@ -676,6 +687,8 @@ body:has(#winner-overlay[style*="flex"]) #history-btn-spectator { display: none 
       <details><summary>🔊 Les sons</summary>
         <ul>
           <li>Des sons accompagnent les actions (début de partie, dé magique, 3ᵉ O, Yam, −500, dépassement de 10 000, victoire…). Ils ne jouent que sur l'appareil qui mène la partie, jamais chez les spectateurs.</li>
+          <li>Le bouton <b>🔊</b> de la barre du haut coupe ou remet tous les sons sur l'appareil.</li>
+          <li><b>🔊 Réglage des sons</b> (en bas des stats, avec le code administrateur) : pour chaque son, ▶ pour l'écouter, <b>📂 Remplacer</b> par un fichier mp3, <b>✏️ Éditer</b> pour couper un passage de 15 secondes maximum, régler le niveau et les fondus, <b>↺ Original</b> pour revenir au son d'origine, et un curseur de volume. Les sons remplacés sont gardés sur le serveur et valent pour tous les appareils.</li>
           <li>Sur iPhone, vérifie que le mode silencieux est désactivé et que le volume est monté.</li>
         </ul>
       </details>
@@ -722,7 +735,7 @@ body:has(#winner-overlay[style*="flex"]) #history-btn-spectator { display: none 
       <button onclick="openSoundSettings()" style="background:#1a0a2e;color:#c060ff;border:1px solid #c060ff;border-radius:8px;padding:8px 6px;font-size:11px;cursor:pointer">🔊 Réglage des sons</button>
     </div>
     <span style="font-size:10px;color:#444">Stats partagées entre tous les appareils</span><br>
-    <span style="font-size:9px;color:#333">Build v2026-12-09-78 (stats Yam sans « ? »)</span>
+    <span style="font-size:9px;color:#333">Build v2026-12-10-79 (ligne d'écart plus épaisse, règles et mode d'emploi à jour)</span>
   </div>
 </div>
 
