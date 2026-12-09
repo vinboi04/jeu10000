@@ -722,7 +722,7 @@ body:has(#winner-overlay[style*="flex"]) #history-btn-spectator { display: none 
       <button onclick="openSoundSettings()" style="background:#1a0a2e;color:#c060ff;border:1px solid #c060ff;border-radius:8px;padding:8px 6px;font-size:11px;cursor:pointer">🔊 Réglage des sons</button>
     </div>
     <span style="font-size:10px;color:#444">Stats partagées entre tous les appareils</span><br>
-    <span style="font-size:9px;color:#333">Build v2026-12-08-77 (dé du Yam noté et affiché dans les stats)</span>
+    <span style="font-size:9px;color:#333">Build v2026-12-09-78 (stats Yam sans « ? »)</span>
   </div>
 </div>
 
@@ -3086,9 +3086,7 @@ function fmtYam(v, row) {
   const m = (row && row.yamDice) || {};
   const list = [];
   for (let d = 1; d <= 6; d++) for (let i = 0; i < (m[d] || 0); i++) list.push(String(d));
-  const unknown = total - list.length;
-  for (let i = 0; i < unknown; i++) list.push('?');
-  if (!total || !list.length || list.every(x => x === '?')) return String(total);
+  if (!total || !list.length) return String(total);
   return total + ' (' + list.join('·') + ')';
 }
 function cloneEntry(e) { return e ? JSON.parse(JSON.stringify(e)) : null; }
