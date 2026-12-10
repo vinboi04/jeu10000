@@ -226,6 +226,8 @@ body {
 .btn-undo { background: #0f3460; color: #ccc; border: 1px solid #e94560; border-radius: 6px; padding: 3px 9px; font-size: 12px; cursor: pointer; }
 
 /* Turn indicator — supprimé, fusionné dans topbar */
+.dd { font-size: 1.5em; line-height: 1; letter-spacing: 1px; vertical-align: -0.1em; }
+.dice-list li { margin-bottom: 4px; }
 .gap-zone { background: #0d1526; border-bottom: 2px solid #0f3460; padding: 6px 10px; display: flex; justify-content: center; gap: 6px; flex-shrink: 0; flex-wrap: nowrap; overflow: hidden; min-height: 32px; }
 .gap-zone > * { white-space: nowrap; font-size: var(--gz, 11px) !important; padding: 5px 7px !important; flex-shrink: 0; }
 .gap-badge { border-radius: 12px; padding: 2px 8px; font-size: 11px; font-weight: bold; }
@@ -578,42 +580,42 @@ body:has(#winner-overlay[style*="flex"]) #history-btn-spectator { display: none 
       </details>
 
       <details><summary>🎲 Un tour de jeu</summary>
+        <p><b>Entrer dans le jeu :</b> tant qu'on n'a pas fait <b>1 000 points en un seul tour</b>, on reste à 0 et les malus ne s'appliquent pas.</p>
         <p>On joue avec 5 dés. À chaque lancer, au moins un dé doit marquer des points : on peut alors <b>s'arrêter</b> et noter son score, ou <b>relancer les dés qui n'ont pas marqué</b> pour tenter d'en gagner plus.</p>
         <p>Si un lancer ne marque <b>aucun</b> point, on perd tout ce qu'on avait accumulé pendant ce tour (c'est un <b>zéro</b>, noté <b>x</b>).</p>
         <p>Si les 5 dés marquent (« main pleine »), on est <b>obligé de relancer les 5 dés</b>.</p>
         <p><b>Reprendre les dés du joueur précédent :</b> on peut relancer uniquement les dés qui n'ont <i>pas</i> marqué chez le joueur d'avant, et repartir du score de sa main. Sinon, on repart de zéro avec 5 dés neufs.</p>
-        <p><b>Entrer dans le jeu :</b> tant qu'on n'a pas fait <b>1 000 points en un seul tour</b>, on reste à 0 et les malus ne s'appliquent pas.</p>
       </details>
 
       <details><summary>🧮 Valeur des dés</summary>
-        <ul>
-          <li>Un <b>1</b> = 100 pts, un <b>5</b> = 50 pts (chaque dé).</li>
-          <li><b>Brelan</b> (3 dés identiques) = valeur × 100 (brelan de 1 = 1 000).</li>
+        <p>Toute combinaison doit être faite en <b>un seul lancer</b>.</p>
+        <ul class="dice-list">
+          <li>Un <span class="dd">⚀</span> = 100 pts, un <span class="dd">⚄</span> = 50 pts (chaque dé).</li>
+          <li><b>Brelan</b> (3 dés identiques) = valeur × 100, sauf le brelan de <span class="dd">⚀</span> = 1 000.</li>
           <li><b>Carré</b> (4 identiques) = brelan × 1,5. Il déclenche le <b>dé magique</b> (voir plus bas).</li>
-          <li><b>Yam</b> (5 identiques) = valeur × 1 000 (yam de 1 = 10 000).</li>
-          <li><b>Suite</b> 1-2-3-4-5 ou 2-3-4-5-6 = 1 500.</li>
-          <li><b>Full</b> (brelan + paire) = valeur du brelan + la moitié du brelan de la paire. Une paire de 1 vaut 200. Exemples : 333-44 = 500, 666-44 = 800, 444-55 = 650, 666-11 = 800.</li>
+          <li><b>Yam</b> (5 identiques) = valeur × 1 000, sauf le yam de <span class="dd">⚀</span> = 10 000.</li>
+          <li><b>Suite</b> <span class="dd">⚀⚁⚂⚃⚄</span> ou <span class="dd">⚁⚂⚃⚄⚅</span> = 1 500.</li>
+          <li><b>Full</b> (brelan + paire) = valeur du brelan + la moitié du brelan de la paire. Une paire de <span class="dd">⚀</span> vaut 200. Exemples : <span class="dd">⚂⚂⚂⚃⚃</span> = 500, <span class="dd">⚅⚅⚅⚃⚃</span> = 800, <span class="dd">⚃⚃⚃⚄⚄</span> = 650, <span class="dd">⚅⚅⚅⚀⚀</span> = 800.</li>
         </ul>
-        <p>À partir du brelan, la combinaison ne compte que si elle est faite <b>en un seul lancer</b>.</p>
       </details>
 
       <details><summary>💀 Malus</summary>
+        <p><b>Partie et session.</b> Une <b>partie</b> va du début jusqu'à la victoire. Une <b>session</b> est une suite de parties enchaînées avec les mêmes joueurs, jusqu'à « Fin de session ». Les F et les O se cumulent sur toute la session.</p>
         <ul>
-          <li><b>x</b> : un tour à zéro. <b>Deux x de suite</b> : le joueur clignote (avertissement). <b>Trois x de suite</b> : <b>−500 points</b>.</li>
-          <li><b>O (nénette)</b> : le tout premier lancer du tour ne marque rien. Compte aussi comme un x. <b>Trois O</b> (cumulés sur la session) : on <b>saute son prochain tour</b>, mais seulement une fois que tous les joueurs sont entrés dans le jeu (1 000 points).</li>
-          <li><b>F (faute)</b> : un dé tombe de la table ou on garde de mauvais dés. <b>Trois F</b> (cumulés sur la session) : <b>−500 points</b>.</li>
-          <li><b>Égalité</b> : si on arrive <b>exactement</b> au même total qu'un autre joueur, <b>c'est lui qui perd 500 points</b> (et ça peut s'enchaîner).</li>
-          <li>Les points ne descendent jamais en dessous de 0, et après un −500 le joueur clignote jusqu'à son prochain tour.</li>
-          <li><b>Ultimate Nenette ✨</b> : annule tous les malus du joueur (x, F, O, tour sauté). Son tour se termine à 0.</li>
+          <li><b>x</b> : un tour à zéro. Un score marqué annule les x précédents. <b>Deux x de suite</b> : le joueur clignote (avertissement). <b>Trois x de suite</b> : <b>−500 points</b>.</li>
+          <li><b>O (nénette)</b> : le tout premier lancer du tour ne marque rien. Le joueur prend un x automatiquement. <b>Trois O</b> (cumulés sur la session) : le joueur saute son prochain tour, mais seulement une fois que tous les joueurs sont entrés dans le jeu (1 000 points).</li>
+          <li><b>F (faute)</b> : un dé tombe de la table ou on garde de mauvais dés. Quand ça arrive, on rejoue tous les dés. <b>Trois F</b> (cumulés sur la session) : <b>−500 points</b>.</li>
+          <li><b>Égalité</b> : si on arrive <b>exactement</b> au même total qu'un autre joueur, <b>c'est lui qui perd 500 points</b> : on peut faire tomber les joueurs en cascade.</li>
+          <li><b>Ultimate Nenette ✨</b> : annule tous les malus du joueur (x, F, O). Son tour se termine à 0.</li>
         </ul>
       </details>
 
       <details><summary>✨ Le dé magique (carré)</summary>
-        <p>Quand un joueur fait un <b>carré</b> et a noté son score, il lance le dé magique. Selon le chiffre :</p>
+        <p>Quand un joueur fait un <b>carré</b> et a noté son score, il est obligé de lancer le dé magique. Selon le chiffre :</p>
         <ul>
           <li><b>1</b> · Échange de score avec le joueur de son choix.</li>
           <li><b>2</b> · +500 points.</li>
-          <li><b>3</b> · Échange de place (l'ordre de jeu change, chacun garde ses points).</li>
+          <li><b>3</b> · Échange de place. Il n'y a que l'ordre de jeu qui change. Chacun garde ses points.</li>
           <li><b>4</b> · Limité à 4 dés à son prochain lancer de 5 dés (si les 4 marquent, il récupère le 5ᵉ).</li>
           <li><b>5</b> · Dé bonus à son prochain tour : si un lancer ne marque rien, il peut relancer un dé de ce lancer pour tenter de s'en sortir.</li>
           <li><b>6</b> · Un x, un F et un O d'un coup.</li>
@@ -735,7 +737,7 @@ body:has(#winner-overlay[style*="flex"]) #history-btn-spectator { display: none 
       <button onclick="openSoundSettings()" style="background:#1a0a2e;color:#c060ff;border:1px solid #c060ff;border-radius:8px;padding:8px 6px;font-size:11px;cursor:pointer">🔊 Réglage des sons</button>
     </div>
     <span style="font-size:10px;color:#444">Stats partagées entre tous les appareils</span><br>
-    <span style="font-size:9px;color:#333">Build v2026-12-10-79 (ligne d'écart plus épaisse, règles et mode d'emploi à jour)</span>
+    <span style="font-size:9px;color:#333">Build v2026-12-10-80 (règles retouchées, plus de surlignage après −500)</span>
   </div>
 </div>
 
@@ -1218,7 +1220,6 @@ function renderTable() {
     }
 
     // warn-red: joueur à -500 récent (blinking)
-    if (p.blinking) totalEl.classList.add('warn-red');
 
     // Blink red flashy if at risk (2x streak)
     if (p.zeroStreak === 2) {
