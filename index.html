@@ -226,7 +226,8 @@ body {
 .btn-undo { background: #0f3460; color: #ccc; border: 1px solid #e94560; border-radius: 6px; padding: 3px 9px; font-size: 12px; cursor: pointer; }
 
 /* Turn indicator — supprimé, fusionné dans topbar */
-.dd { font-size: 1.5em; line-height: 1; letter-spacing: 1px; vertical-align: -0.1em; }
+.dd { white-space: nowrap; }
+.dd svg { width: 20px; height: 20px; vertical-align: -5px; margin-right: 2px; }
 .dice-list li { margin-bottom: 4px; }
 .gap-zone { background: #0d1526; border-bottom: 2px solid #0f3460; padding: 6px 10px; display: flex; justify-content: center; gap: 6px; flex-shrink: 0; flex-wrap: nowrap; overflow: hidden; min-height: 32px; }
 .gap-zone > * { white-space: nowrap; font-size: var(--gz, 11px) !important; padding: 5px 7px !important; flex-shrink: 0; }
@@ -602,7 +603,7 @@ body:has(#winner-overlay[style*="flex"]) #history-btn-spectator { display: none 
       <details><summary>💀 Malus</summary>
         <p><b>Partie et session.</b> Une <b>partie</b> va du début jusqu'à la victoire. Une <b>session</b> est une suite de parties enchaînées avec les mêmes joueurs, jusqu'à « Fin de session ». Les F et les O se cumulent sur toute la session.</p>
         <ul>
-          <li><b>x</b> : un tour à zéro. Un score marqué annule les x précédents. <b>Deux x de suite</b> : le joueur clignote (avertissement). <b>Trois x de suite</b> : <b>−500 points</b>.</li>
+          <li><b>x</b> : le joueur ne marque rien. Un score marqué annule les x précédents. <b>Deux x de suite</b> : le joueur clignote (avertissement). <b>Trois x de suite</b> : <b>−500 points</b>.</li>
           <li><b>O (nénette)</b> : le tout premier lancer du tour ne marque rien. Le joueur prend un x automatiquement. <b>Trois O</b> (cumulés sur la session) : le joueur saute son prochain tour, mais seulement une fois que tous les joueurs sont entrés dans le jeu (1 000 points).</li>
           <li><b>F (faute)</b> : un dé tombe de la table ou on garde de mauvais dés. Quand ça arrive, on rejoue tous les dés. <b>Trois F</b> (cumulés sur la session) : <b>−500 points</b>.</li>
           <li><b>Égalité</b> : si on arrive <b>exactement</b> au même total qu'un autre joueur, <b>c'est lui qui perd 500 points</b> : on peut faire tomber les joueurs en cascade.</li>
@@ -737,7 +738,7 @@ body:has(#winner-overlay[style*="flex"]) #history-btn-spectator { display: none 
       <button onclick="openSoundSettings()" style="background:#1a0a2e;color:#c060ff;border:1px solid #c060ff;border-radius:8px;padding:8px 6px;font-size:11px;cursor:pointer">🔊 Réglage des sons</button>
     </div>
     <span style="font-size:10px;color:#444">Stats partagées entre tous les appareils</span><br>
-    <span style="font-size:9px;color:#333">Build v2026-12-10-80 (règles retouchées, plus de surlignage après −500)</span>
+    <span style="font-size:9px;color:#333">Build v2026-12-10-81 (dés dessinés dans les règles)</span>
   </div>
 </div>
 
@@ -2467,7 +2468,23 @@ async function edSave() {
 }
 updateMasterSoundBtn();
 function blurActive() { try { const a = document.activeElement; if (a && a !== document.body && a.blur) a.blur(); } catch(e) {} }
-function showRules() { blurActive(); document.getElementById('rules-screen').style.display = 'flex'; }
+// Dés dessinés (blanc, points noirs) à la place des pictogrammes ⚀–⚅ des règles
+function renderDice() {
+  const pips = { 1:[[12,12]], 2:[[7,7],[17,17]], 3:[[7,7],[12,12],[17,17]], 4:[[7,7],[17,7],[7,17],[17,17]],
+                 5:[[7,7],[17,7],[12,12],[7,17],[17,17]], 6:[[7,6],[17,6],[7,12],[17,12],[7,18],[17,18]] };
+  document.querySelectorAll('.dd').forEach(el => {
+    if (el.dataset.done) return;
+    const out = [...el.textContent].map(ch => {
+      const n = ch.codePointAt(0) - 0x2680 + 1;
+      if (n < 1 || n > 6) return ch;
+      return '<svg viewBox="0 0 24 24"><rect x="1" y="1" width="22" height="22" rx="5" fill="#fff" stroke="#9aa" stroke-width="1"/>' +
+        pips[n].map(([x,y]) => `<circle cx="${x}" cy="${y}" r="2.4" fill="#111"/>`).join('') + '</svg>';
+    }).join('');
+    el.innerHTML = out; el.dataset.done = '1';
+  });
+}
+function showRules() {
+  renderDice(); blurActive(); document.getElementById('rules-screen').style.display = 'flex'; }
 function closeRules() { document.getElementById('rules-screen').style.display = 'none'; }
 function rulesTab(t) {
   document.getElementById('rules-jeu').style.display = t === 'jeu' ? '' : 'none';
