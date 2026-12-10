@@ -230,11 +230,11 @@ body {
 .dd svg { width: 20px; height: 20px; vertical-align: -5px; margin-right: 2px; }
 .dice-list li { margin-bottom: 4px; }
 .gap-zone { background: #0d1526; border-bottom: 2px solid #0f3460; padding: 6px 10px; display: flex; justify-content: center; gap: 6px; flex-shrink: 0; flex-wrap: nowrap; overflow: hidden; min-height: 32px; }
-.gap-zone > * { white-space: nowrap; font-size: var(--gz, 11px) !important; padding: 5px 7px !important; flex-shrink: 0; }
+.gap-zone > * { white-space: nowrap; font-size: var(--gz, 11px) !important; padding: 5px 8px !important; flex-shrink: 0; }
 .gap-badge { border-radius: 12px; padding: 2px 8px; font-size: 11px; font-weight: bold; }
-.gap-badge-1 { background: #3a2a00; color: #ffcc00; border: 2px solid #ffcc00; }
-.gap-badge-2 { background: #2a1500; color: #ff8844; border: 2px solid #ff8844; }
-.gap-leader { background: #0a3a15; color: #00ff88; border: 2px solid #00ff88; border-radius: 12px; padding: 2px 8px; font-size: 11px; font-weight: bold; }
+.gap-badge-1 { background: #3a2a00; color: #ffcc00; border: 1px solid #ffcc00; }
+.gap-badge-2 { background: #2a1500; color: #ff8844; border: 1px solid #ff8844; }
+.gap-leader { background: #0a3a15; color: #00ff88; border: 1px solid #00ff88; border-radius: 12px; padding: 2px 8px; font-size: 11px; font-weight: bold; }
 
 /* Score input zone */
 .input-zone { background: #16213e; border-bottom: 2px solid #0f3460; padding: 6px 8px; display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
@@ -738,7 +738,7 @@ body:has(#winner-overlay[style*="flex"]) #history-btn-spectator { display: none 
       <button onclick="openSoundSettings()" style="background:#1a0a2e;color:#c060ff;border:1px solid #c060ff;border-radius:8px;padding:8px 6px;font-size:11px;cursor:pointer">🔊 Réglage des sons</button>
     </div>
     <span style="font-size:10px;color:#444">Stats partagées entre tous les appareils</span><br>
-    <span style="font-size:9px;color:#333">Build v2026-12-10-81 (dés dessinés dans les règles)</span>
+    <span style="font-size:9px;color:#333">Build v2026-12-10-82 (ligne d'écart : texte plus gros, contour fin, sans « Leader »)</span>
   </div>
 </div>
 
@@ -1379,7 +1379,7 @@ function updateTurnIndicator() {
     const badge = document.createElement('span');
     badge.className = 'gap-leader';
     const remaining = Math.max(0, 10000 - p.total);
-    badge.textContent = `🏆 Leader ! (${remaining} pts de 10 000)`;
+    badge.textContent = `🏆 à ${remaining} pts de 10 000`;
     gapZone.appendChild(badge);
     if (sorted.length > 1) {
       const b2nd = document.createElement('span');
@@ -1416,7 +1416,7 @@ function updateTurnIndicator() {
 function fitGapZone() {   // tout sur une ligne : on réduit le texte si ça déborde
   const z = document.getElementById('gap-zone');
   if (!z) return;
-  let f = 11; z.style.setProperty('--gz', f + 'px');
+  let f = 14; z.style.setProperty('--gz', f + 'px');
   while (z.scrollWidth > z.clientWidth + 1 && f > 7) { f -= 0.5; z.style.setProperty('--gz', f + 'px'); }
 }
 window.addEventListener('resize', () => { try { fitGapZone(); } catch(e) {} });
