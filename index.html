@@ -738,7 +738,7 @@ body:has(#winner-overlay[style*="flex"]) #history-btn-spectator { display: none 
       <button onclick="openSoundSettings()" style="background:#1a0a2e;color:#c060ff;border:1px solid #c060ff;border-radius:8px;padding:8px 6px;font-size:11px;cursor:pointer">🔊 Réglage des sons</button>
     </div>
     <span style="font-size:10px;color:#444">Stats partagées entre tous les appareils</span><br>
-    <span style="font-size:9px;color:#333">Build v2026-12-10-82 (ligne d'écart : texte plus gros, contour fin, sans « Leader »)</span>
+    <span style="font-size:9px;color:#333">Build v2026-12-17-83 (courbe = vrais totaux, son Vincent 10 000 pile)</span>
   </div>
 </div>
 
@@ -950,6 +950,7 @@ let gameOver = false;
 let finalRoundTrigger = -1;
 let history = [];
 let lastActedTurn = -1;      // tour dans lequel ce joueur vient de jouer (pour placer les lignes -500 d'un carré)
+let turnTotals = [];         // totaux réels de chaque joueur à la fin de chaque tour : [{names, v}] (pour la courbe)
 let penaltyRows = [];        // lignes dédiées "-500" affichées dans le tableau : { turn, cells[] }
 let carreContextTurn = -1;   // >= 0 pendant la résolution d'un carré (tour auquel rattacher les -500)
 let lastActedPlayer = -1; // le joueur qui vient de terminer son tour — cible du bouton "Carré"
@@ -1072,6 +1073,8 @@ async function startGame() {
   history = [];
   gamePoopCount = 0;
   penaltyRows = [];
+  turnTotals = [];
+  lastActedTurn = -1;
   lastGameRecord = null;
   scReset(); // repart sur un pavé de score neutre (pas de reliquat rouge de la partie précédente)
 
@@ -1120,7 +1123,14 @@ function shortenName(name, playerCount) {
 // ═══════════════════════════════════════════
 // RENDER
 // ═══════════════════════════════════════════
+function recordTotals() {
+  if (spectatorMode || !players.length) return;
+  const t = lastActedTurn;
+  if (t < 0 || t >= turnScores.length) return;
+  turnTotals[t] = { names: players.map(p => p.name), v: players.map(p => p.total) };
+}
 function renderTable() {
+  recordTotals();
   const tbody = document.getElementById('score-tbody');
   tbody.innerHTML = '';
 
@@ -1252,7 +1262,7 @@ function saveGameState() {
   if (spectatorMode || gameOver || !players.length) return;
   try {
     localStorage.setItem('jeu10000_gameState', JSON.stringify({
-      players, turnScores, currentTurn, currentPlayer, gameOver, finalRoundTrigger, history, gamePoopCount, penaltyRows,
+      players, turnScores, currentTurn, currentPlayer, gameOver, finalRoundTrigger, history, gamePoopCount, penaltyRows, turnTotals, lastActedTurn,
       savedAt: Date.now()
     }));
   } catch(e) {}
@@ -1292,7 +1302,7 @@ function doPushLiveGameNow() {
     signal: ctrl ? ctrl.signal : undefined,
     body: JSON.stringify({
       masterName: players[0].name,
-      data: { players, turnScores, currentTurn, currentPlayer, gameOver, finalRoundTrigger, gamePoopCount, winner, lastEvent: lastToastEvent, lastFx: lastFxEvent, penaltyRows, sessionData, sfx: sfxEvents }
+      data: { players, turnScores, currentTurn, currentPlayer, gameOver, finalRoundTrigger, gamePoopCount, winner, lastEvent: lastToastEvent, lastFx: lastFxEvent, penaltyRows, turnTotals, sessionData, sfx: sfxEvents }
     })
   }).catch(() => {}).finally(() => { // silencieux : pas de réseau ne doit jamais bloquer le maître
     if (abortTimer) clearTimeout(abortTimer);
@@ -1357,6 +1367,8 @@ function tryRestoreGameState() {
   history = saved.history || [];
   gamePoopCount = saved.gamePoopCount || 0;
   penaltyRows = saved.penaltyRows || [];
+  turnTotals = saved.turnTotals || [];
+  lastActedTurn = (saved.lastActedTurn !== undefined) ? saved.lastActedTurn : -1;
 
   document.getElementById('setup-screen').style.display = 'none';
   document.getElementById('game-screen').style.display = 'flex';
@@ -2127,7 +2139,7 @@ const SND_PLAYERS = [
   ['Micha man', [['Dé 1','alacon'],['Dépasse 10 000','depassemicha'],['Victoire','champions']]],
   ['Chloé', [['Dé 1','morts'],['3ᵉ O','o3chloe'],['Rattrape Micha','still'],['Victoire','chloevic']]],
   ['Laurène', [['Dé 1','bourvil'],['Victoire','laurene']]],
-  ['Vincent', [['Dé 1','inconnus'],['Victoire','vincentvic']]],
+  ['Vincent', [['Dé 1','inconnus'],['10 000 pile','vincent10000'],['Victoire','vincentvic']]],
   ['Seb / Clarisse', [['Victoire','sebclarisse']]],
   ['Charly', [['−500 / rattrapé','ohohoh'],['Victoire','charly']]],
 ];
@@ -2187,12 +2199,38 @@ function closeSoundSettings() {
 // ── Courbe de partie ──
 function boardCurve(b) {
   const n = b.names.length, pens = b.penaltyRows || [];
+  const T = b.turnScores.length;
+  const tt = b.turnTotals;
+  // Nouvelles parties : on suit simplement le vrai total de chaque joueur à la fin de chaque tour.
+  if (tt && tt.some(Boolean)) {
+    const series = Array.from({ length: n }, () => [0]);
+    const last = Array(n).fill(0);
+    for (let t = 0; t < T; t++) {
+      const e = tt[t];
+      for (let i = 0; i < n; i++) {
+        if (e) { const k = e.names.indexOf(b.names[i]); if (k >= 0 && isFinite(e.v[k])) last[i] = e.v[k]; }
+        series[i].push(last[i]);
+      }
+    }
+    for (let i = 0; i < n; i++) if (b.totals && isFinite(b.totals[i])) series[i][series[i].length - 1] = b.totals[i];
+    return series;
+  }
+  // Anciennes parties (sans totaux enregistrés) : reconstitution approchée.
   const cum = Array(n).fill(0), series = Array.from({ length: n }, () => [0]);
   const add = (i, v) => { const x = Number(v); if (isFinite(x)) cum[i] += x; };
-  for (let t = 0; t < b.turnScores.length; t++) {
+  for (let t = 0; t < T; t++) {
     for (let i = 0; i < n; i++) add(i, (b.turnScores[t] || [])[i]);
     pens.filter(r => r.turn === t && r.kind !== 'event').forEach(r => { for (let i = 0; i < n; i++) if (r.cells[i] != null) add(i, r.cells[i]); });
-    for (let i = 0; i < n; i++) series[i].push(cum[i]);
+    pens.filter(r => r.turn === t && r.kind === 'event').forEach(r => {
+      const sw = [];
+      for (let i = 0; i < n; i++) {
+        const c = r.cells[i];
+        if (c === '+500') add(i, 500);
+        else if (typeof c === 'string' && c.charAt(0) === '↔') sw.push(i);
+      }
+      if (sw.length === 2) { const tmp = cum[sw[0]]; cum[sw[0]] = cum[sw[1]]; cum[sw[1]] = tmp; }
+    });
+    for (let i = 0; i < n; i++) series[i].push(Math.max(0, cum[i]));
   }
   for (let i = 0; i < n; i++) if (b.totals && isFinite(b.totals[i])) series[i][series[i].length - 1] = b.totals[i];
   return series;
@@ -2815,6 +2853,7 @@ function saveHistory() {
     sessionData: JSON.parse(JSON.stringify(sessionData)),
     turnScores: turnScores.map(t => [...t]),
     currentTurn, currentPlayer, gameOver, finalRoundTrigger, lastActedPlayer, lastActedTurn,
+    turnTotals: JSON.parse(JSON.stringify(turnTotals)),
     penaltyRows: penaltyRows.map(r => ({ turn: r.turn, cells: [...r.cells], filled: r.filled ? [...r.filled] : undefined, kind: r.kind, label: r.label })),
   }));
 }
@@ -2833,6 +2872,7 @@ function undo() {
   lastActedPlayer = (snap.lastActedPlayer !== undefined) ? snap.lastActedPlayer : -1;
   lastActedTurn = (snap.lastActedTurn !== undefined) ? snap.lastActedTurn : -1;
   penaltyRows = snap.penaltyRows || [];
+  turnTotals = snap.turnTotals || [];
   document.getElementById('score-input').value = '';
   document.getElementById('winner-overlay').style.display = 'none';
   saveSessionToServer(); // les F/O restaurés doivent aussi repartir vers le serveur
@@ -2861,7 +2901,8 @@ async function showWinner(idx, exact, isCorrection) {
   heartRain();
   if (!isCorrection) {
     const own = VICTORY_SFX[pnorm(idx)];   // chanson perso du joueur (si elle existe)
-    if (exact) { queueSfx(Math.random() < 0.5 ? 'splendide' : 'papy10000', true);   // intro du 10 000 pile tirée au hasard
+    const vinc = exact && pnorm(idx) === 'vincent' && SFX['vincent10000'];   // phrase perso de Vincent (si le son a été envoyé)
+    if (exact) { queueSfx(vinc ? 'vincent10000' : (Math.random() < 0.5 ? 'splendide' : 'papy10000'), true);   // intro du 10 000 pile (tirée au hasard sinon)
        if (own) queueSfx(own, true); }
     else queueSfx(own || 'jackpot', true);
   }
@@ -3056,6 +3097,7 @@ function boardSnapshot() {
     totals: players.map(p => p.total),
     turnScores: turnScores.map(t => [...t]),
     penaltyRows: penaltyRows.map(r => ({ turn: r.turn, cells: [...r.cells], filled: r.filled ? [...r.filled] : undefined, kind: r.kind, label: r.label })),
+    turnTotals: turnTotals.map(x => x || null),
   };
 }
 
@@ -4171,6 +4213,7 @@ async function pollSpectator(key) {
     history = data.history || [];
     gamePoopCount = data.gamePoopCount || 0;
     penaltyRows = data.penaltyRows || [];
+    turnTotals = data.turnTotals || [];
 
     // Pluie de 💩 si un nouveau -500 a été appliqué depuis le dernier rafraîchissement
     if (spectatorLastPoopCount === -1) {
