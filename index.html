@@ -614,7 +614,7 @@ body:has(#winner-overlay[style*="flex"]) #history-btn-spectator { display: none 
       <details><summary>✨ Le dé magique (carré)</summary>
         <p>Quand un joueur fait un <b>carré</b> et a noté son score, il est obligé de lancer le dé magique. Selon le chiffre :</p>
         <ul>
-          <li><b>1</b> · Échange de score avec le joueur de son choix.</li>
+          <li><b>1</b> · Échange de score avec le joueur de son choix. Seuls les points sont échangés : chacun garde ses malus.</li>
           <li><b>2</b> · +500 points.</li>
           <li><b>3</b> · Échange de place. Il n'y a que l'ordre de jeu qui change. Chacun garde ses points.</li>
           <li><b>4</b> · Limité à 4 dés à son prochain lancer de 5 dés (si les 4 marquent, il récupère le 5ᵉ).</li>
@@ -738,7 +738,7 @@ body:has(#winner-overlay[style*="flex"]) #history-btn-spectator { display: none 
       <button onclick="openSoundSettings()" style="background:#1a0a2e;color:#c060ff;border:1px solid #c060ff;border-radius:8px;padding:8px 6px;font-size:11px;cursor:pointer">🔊 Réglage des sons</button>
     </div>
     <span style="font-size:10px;color:#444">Stats partagées entre tous les appareils</span><br>
-    <span style="font-size:9px;color:#333">Build v2026-12-17-83 (courbe = vrais totaux, son Vincent 10 000 pile)</span>
+    <span style="font-size:9px;color:#333">Build v2026-12-26-84 (échange de score : chacun garde ses malus)</span>
   </div>
 </div>
 
@@ -2558,8 +2558,7 @@ function resolveCarre(n) {
         const special = { 'micha man': 'alacon', chloe: 'morts', laurene: 'bourvil', vincent: 'inconnus' }[ln];
         if (special) queueSfx(special);
       }
-      players[idx].zeroStreak = 0;
-      players[targetIdx].zeroStreak = 0;
+      // Chacun garde ses malus (x, F, O) : seuls les totaux sont échangés.
       addEventRow({ [idx]: '↔' + shortenName(players[targetIdx].name, players.length), [targetIdx]: '↔' + shortenName(players[idx].name, players.length) }, '🎲');
       showToast(`🎲 Carré : ${players[idx].name} ↔ ${players[targetIdx].name} scores échangés !`);
       applyEqualityPenalties(idx);
